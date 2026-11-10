@@ -4,19 +4,41 @@ import { getErrorMessage } from '../utils/errorHandler';
 import api from '../api';
 import ImageCompare from '../components/ImageCompare';
 import { AuthContext } from '../context/AuthContext';
-import { Shield, Upload, RefreshCw, CheckCircle2, Sliders, Cpu, Zap, FileImage, XCircle } from 'lucide-react';
+import {
+  Shield,
+  Upload,
+  RefreshCw,
+  CheckCircle2,
+  Sliders,
+  Cpu,
+  Zap,
+  FileImage,
+  XCircle,
+  AlertTriangle,
+} from 'lucide-react';
 
 const UploadPage = () => {
   const { user } = useContext(AuthContext);
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [protectedUrl, setProtectedUrl] = useState(null);
-  const [mode, setMode] = useState('fast'); // 'fast' | 'hard'
+  const [mode, setMode] = useState('fast'); // Fail-closed default: 'fast'
   const [presetName, setPresetName] = useState('Balanced'); // 'Light' | 'Balanced' | 'Aggressive'
   const [enableGrid, setEnableGrid] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [currentImageId, setCurrentImageId] = useState(null);
+
+  // Server capabilities state (Fail-closed: default gpuAvailable to false until server explicitly confirms)
+  const [capabilities, setCapabilities] = useState(null);
+  const [gpuAvailable, setGpuAvailable] = useState(false);
+  const [capabilitiesLoading, setCapabilitiesLoading] = useState(true);
+
+  // 409 Conflict fallback consent modal state & focus management refs
+  const [showFallbackModal, setShowFallbackModal] = useState(false);
+  const proceedButtonRef = useRef(null);
+  const cancelButtonRef = useRef(null);
+  const lastActiveElementRef = useRef(null);
 
   // Task & Polling States
   const [status, setStatus] = useState(null); // 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled'
@@ -25,12 +47,73 @@ const UploadPage = () => {
   const pollInterval = useRef(null);
 
   useEffect(() => {
+    let isMounted = true;
+    const fetchCapabilities = async () => {
+      try {
+        const res = await api.get('/capabilities');
+        if (isMounted && res.data) {
+          setCapabilities(res.data);
+          const hasGpu = Boolean(res.data.gpu_available);
+          setGpuAvailable(hasGpu);
+          // Default to Hard only when the server explicitly confirms GPU is ready
+          if (hasGpu) {
+            setMode('hard');
+          } else {
+            setMode('fast');
+          }
+        }
+      } catch (err) {
+        // Fail closed: if /capabilities errors, 404s, or network drops, Hard Mode remains strictly disabled
+        console.warn("Could not query server capabilities (failing closed to CPU mode):", err);
+        if (isMounted) {
+          setGpuAvailable(false);
+          setMode('fast');
+        }
+      } finally {
+        if (isMounted) setCapabilitiesLoading(false);
+      }
+    };
+    fetchCapabilities();
+
     return () => {
+      isMounted = false;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       if (protectedUrl) URL.revokeObjectURL(protectedUrl);
       if (pollInterval.current) clearInterval(pollInterval.current);
     };
   }, [previewUrl, protectedUrl]);
+
+  // Focus management for 409 Fallback Consent Modal
+  useEffect(() => {
+    if (showFallbackModal) {
+      lastActiveElementRef.current = document.activeElement;
+      const timer = setTimeout(() => {
+        proceedButtonRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    } else if (lastActiveElementRef.current && typeof lastActiveElementRef.current.focus === 'function') {
+      lastActiveElementRef.current.focus();
+    }
+  }, [showFallbackModal]);
+
+  const handleModalKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      handleCancelFallback();
+    } else if (e.key === 'Tab') {
+      if (e.shiftKey) {
+        if (document.activeElement === cancelButtonRef.current) {
+          e.preventDefault();
+          proceedButtonRef.current?.focus();
+        }
+      } else {
+        if (document.activeElement === proceedButtonRef.current) {
+          e.preventDefault();
+          cancelButtonRef.current?.focus();
+        }
+      }
+    }
+  };
 
   const processSelectedFile = (selectedFile) => {
     if (!selectedFile.type.startsWith('image/')) {
@@ -85,6 +168,14 @@ const UploadPage = () => {
     if (pollInterval.current) clearInterval(pollInterval.current);
   };
 
+  const handleSelectMode = (newMode) => {
+    if (newMode === 'hard' && !gpuAvailable) {
+      toast.error("Hard Mode is unavailable: host server has no GPU acceleration.");
+      return;
+    }
+    setMode(newMode);
+  };
+
   const pollImageStatus = (imageId) => {
     pollInterval.current = setInterval(async () => {
       try {
@@ -118,7 +209,8 @@ const UploadPage = () => {
     }, 1000);
   };
 
-  const handleProtect = async () => {
+  const handleProtect = async (options = {}) => {
+    const { allowCpuFallback = false } = options;
     if (!file) {
       toast.error("Please select an image first.");
       return;
@@ -133,6 +225,9 @@ const UploadPage = () => {
     formData.append('mode', mode);
     formData.append('preset_name', mode === 'hard' ? 'F5' : presetName);
     formData.append('enable_grid', enableGrid ? 'true' : 'false');
+    if (allowCpuFallback) {
+      formData.append('allow_cpu_fallback', 'true');
+    }
 
     try {
       const res = await api.post('/images/protect', formData, {
@@ -148,12 +243,24 @@ const UploadPage = () => {
       setUploading(false);
       setStatus('failed');
       console.error("Protection upload failed:", err);
-      if (err.response && err.response.status === 429) {
+      if (err.response && err.response.status === 409) {
+        setShowFallbackModal(true);
+      } else if (err.response && err.response.status === 429) {
         toast.error("Server protection queue is full. Please retry in 30 seconds.");
       } else {
         toast.error(getErrorMessage(err, "Failed to submit image protection task."));
       }
     }
+  };
+
+  const handleConfirmFallback = () => {
+    setShowFallbackModal(false);
+    setMode('fast');
+    handleProtect({ allowCpuFallback: true });
+  };
+
+  const handleCancelFallback = () => {
+    setShowFallbackModal(false);
   };
 
   const handleCancel = async () => {
@@ -251,7 +358,9 @@ const UploadPage = () => {
               <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-emerald-600" /> Engine Architecture
               </span>
-              <span className="text-xs font-mono font-bold text-emerald-600 uppercase">
+              <span className={`text-xs font-mono font-bold uppercase ${
+                mode === 'hard' ? 'text-purple-600' : 'text-emerald-600'
+              }`}>
                 {mode === 'fast' ? 'Fast (CPU)' : 'Hard (Server GPU)'}
               </span>
             </div>
@@ -283,23 +392,36 @@ const UploadPage = () => {
               {/* Hard Mode (Server GPU) */}
               <button
                 type="button"
-                onClick={() => setMode('hard')}
+                onClick={() => handleSelectMode('hard')}
+                disabled={!gpuAvailable}
                 className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col gap-1.5 ${
-                  mode === 'hard'
+                  !gpuAvailable
+                    ? 'border-slate-200 bg-slate-100/60 opacity-60 cursor-not-allowed text-slate-400'
+                    : mode === 'hard'
                     ? 'border-purple-600 bg-purple-50/40 shadow-sm ring-1 ring-purple-600'
                     : 'border-slate-200 bg-slate-50/50 hover:bg-slate-50'
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-purple-600" /> Hard Mode (Server GPU)
+                  <span className={`text-xs font-bold flex items-center gap-1.5 ${
+                    !gpuAvailable ? 'text-slate-400' : 'text-slate-900'
+                  }`}>
+                    <Shield className={`w-3.5 h-3.5 ${!gpuAvailable ? 'text-slate-400' : 'text-purple-600'}`} /> Hard Mode (Server GPU)
                   </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold">
-                    2.0s
-                  </span>
+                  {gpuAvailable ? (
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold">
+                      2.0s
+                    </span>
+                  ) : (
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-semibold uppercase">
+                      Server GPU Unavailable
+                    </span>
+                  )}
                 </div>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Authoritative paste-aware EOT-PGD dual-surrogate perturbation targeting ArcFace & FaceNet. Requires backend GPU acceleration.
+                <p className={`text-[11px] leading-relaxed ${!gpuAvailable ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {gpuAvailable
+                    ? 'Authoritative paste-aware EOT-PGD dual-surrogate perturbation targeting ArcFace & FaceNet. Requires backend GPU acceleration.'
+                    : 'Hard Mode requires backend CUDA GPU acceleration. Host server is currently CPU-only. Fast Mode is available.'}
                 </p>
               </button>
             </div>
@@ -370,7 +492,7 @@ const UploadPage = () => {
             {/* Submit Button */}
             <button
               type="button"
-              onClick={handleProtect}
+              onClick={() => handleProtect()}
               disabled={!file || uploading}
               className={`w-full font-bold py-4 rounded-2xl transition-all shadow-md flex items-center justify-center gap-2 text-sm text-white disabled:opacity-50 ${
                 mode === 'hard'
@@ -423,25 +545,96 @@ const UploadPage = () => {
               {/* Image Compare Component */}
               <ImageCompare originalUrl={previewUrl} protectedUrl={protectedUrl} />
 
+              {/* Mode & Fallback Indicator Banner */}
+              {metrics && (
+                <div>
+                  {metrics.fallback_occurred ? (
+                    <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <div className="font-bold flex items-center gap-2">
+                          <span>Mode: Fast (CPU Fallback)</span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">
+                            Fallback Active
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-amber-800 mt-1">
+                          {metrics.fallback_reason || 'Server is CPU-only; user consented to Fast Mode (CPU) fallback.'}
+                        </p>
+                      </div>
+                    </div>
+                  ) : metrics.actual_mode === 'hard' ? (
+                    <div className="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex items-start gap-2.5">
+                      <Shield className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
+                      <div className="w-full">
+                        <div className="font-bold flex items-center justify-between w-full">
+                          <span>Mode: Hard (Server GPU)</span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-200 text-purple-900 font-bold">
+                            F5 Frontier
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2 mt-2 text-[11px] font-mono text-purple-800">
+                          <span className="px-2 py-0.5 rounded bg-purple-100 border border-purple-200">
+                            Steps: {metrics.eot_steps_executed ?? 25}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-purple-100 border border-purple-200">
+                            ε: 8/255
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-purple-100 border border-purple-200">
+                            α: 0.0045
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-purple-100 border border-purple-200">
+                            Scale: {metrics.mask_scale ?? 1.15}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-purple-100 border border-purple-200">
+                            w_fn: {metrics.w_fn ?? 1.0}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Zap className="w-4 h-4 text-emerald-600" />
+                        <span className="font-bold">Mode: Fast (CPU)</span>
+                      </div>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-200 text-emerald-900 font-semibold">
+                        Preset: {metrics.preset_name || presetName}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Metrics Summary Chips */}
               {metrics && (
-                <div className="grid grid-cols-4 gap-2 pt-2 text-center text-xs">
+                <div className="grid grid-cols-4 gap-2 pt-1 text-center text-xs">
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">SSIM</div>
+                    <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Global SSIM</div>
                     <div className="font-mono font-bold text-emerald-600">
                       {metrics.ssim_score?.toFixed(4) || 'N/A'}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">PSNR</div>
+                    <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">
+                      {metrics.face_ssim_score != null ? 'Face SSIM' : 'PSNR'}
+                    </div>
                     <div className="font-mono font-bold text-slate-900">
-                      {metrics.psnr_score?.toFixed(1) || 'N/A'} dB
+                      {metrics.face_ssim_score != null
+                        ? metrics.face_ssim_score.toFixed(4)
+                        : `${metrics.psnr_score?.toFixed(1) || 'N/A'} dB`}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Mode</div>
-                    <div className="font-mono font-bold text-purple-700 uppercase">
-                      {metrics.mode || mode}
+                    <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Actual Mode</div>
+                    <div className={`font-mono font-bold uppercase ${
+                      metrics.actual_mode === 'hard'
+                        ? 'text-purple-700'
+                        : metrics.fallback_occurred
+                        ? 'text-amber-700'
+                        : 'text-emerald-700'
+                    }`}>
+                      {metrics.actual_mode || metrics.mode || mode}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -480,6 +673,57 @@ const UploadPage = () => {
           )}
         </div>
       </div>
+
+      {/* 409 Fallback Consent Modal */}
+      {showFallbackModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fallback-modal-title"
+          aria-describedby="fallback-modal-desc"
+          onKeyDown={handleModalKeyDown}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+        >
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 flex flex-col gap-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-700 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 id="fallback-modal-title" className="text-base font-bold text-slate-900">
+                  Server GPU Acceleration Required
+                </h3>
+                <p className="text-xs text-slate-500">HTTP 409 Conflict: Host is CPU-Only</p>
+              </div>
+            </div>
+
+            <p id="fallback-modal-desc" className="text-xs text-slate-600 leading-relaxed">
+              Hard Mode utilizes iterative EOT-PGD optimization across dual surrogate neural networks, which strictly requires backend CUDA GPU acceleration.
+              <br /><br />
+              The backend host is currently operating in <strong>CPU-only</strong> mode. Would you like to grant explicit consent to proceed with <strong>Fast Mode (CPU)</strong> instead?
+            </p>
+
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                ref={cancelButtonRef}
+                type="button"
+                onClick={handleCancelFallback}
+                className="flex-1 py-3 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all focus:outline-none focus:ring-2 focus:ring-slate-400"
+              >
+                Cancel
+              </button>
+              <button
+                ref={proceedButtonRef}
+                type="button"
+                onClick={handleConfirmFallback}
+                className="flex-1 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <Zap className="w-3.5 h-3.5 text-emerald-400" /> Proceed with Fast Mode
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 };
