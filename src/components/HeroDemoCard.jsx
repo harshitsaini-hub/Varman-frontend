@@ -49,7 +49,7 @@ const HeroDemoCard = () => {
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
           <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-            Interactive Engine Simulator
+            Interactive Engine Simulator (Illustrative)
           </span>
         </div>
 
@@ -218,7 +218,7 @@ const HeroDemoCard = () => {
       <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col gap-2">
         <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
           <span className="flex items-center gap-1.5">
-            <Sliders className="w-3.5 h-3.5 text-emerald-600" /> Disruption Strength Slider
+            <Sliders className="w-3.5 h-3.5 text-emerald-600" /> Disruption Strength Slider (Illustrative Simulation)
           </span>
           <span className="font-mono text-emerald-600 font-bold">{disruptionLevel}%</span>
         </div>

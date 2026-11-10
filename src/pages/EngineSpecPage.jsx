@@ -38,48 +38,28 @@ const EngineSpecPage = () => {
           </div>
 
           {/* Key Metric Invariants Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-16">
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between lg:col-span-2">
               <div>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Quality Invariant</span>
-                <div className="text-3xl font-extrabold text-emerald-600 mt-2 mb-1">SSIM ≥ 0.90</div>
-                <p className="text-xs text-slate-600">Guaranteed visual quality constraint enforced on Global SSIM & 1.2× Expanded Face SSIM.</p>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Empirical Hard Mode Benchmark</span>
+                <p className="text-sm sm:text-base text-slate-800 font-medium leading-relaxed mt-2">
+                  In our tests (150 LFW pairs, JPEG Q50, 1% false-accept rate), Hard Mode stopped about 44% of genuine matches across four face-recognition models, and about 37% on the two models it was not trained against. Results vary by model and image. Fast Mode has not been benchmarked this way.
+                </p>
               </div>
-              <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] font-semibold text-emerald-700">
-                Guardrail Verified
+              <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] font-semibold text-emerald-700 flex items-center justify-between">
+                <span>Evaluated on 150 LFW Pairs · 1% FAR</span>
+                <span>F5 PGD Optimization</span>
               </div>
             </div>
 
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">JPEG Resilience</span>
-                <div className="text-3xl font-extrabold text-emerald-600 mt-2 mb-1">93% – 137%</div>
-                <p className="text-xs text-slate-600">Normalized Perturbation Retention (Y-NPR) across JPEG Q95 to Q60 compression tiers.</p>
-              </div>
-              <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] font-semibold text-emerald-700">
-                Survives Social Platforms
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <div>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Execution Latency</span>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Fast Mode Latency</span>
                 <div className="text-3xl font-extrabold text-slate-900 mt-2 mb-1">&lt; 1 Second</div>
-                <p className="text-xs text-slate-600">Sub-second execution time on standard CPU hardware without GPU overhead.</p>
+                <p className="text-xs text-slate-600">Sub-second execution time on standard CPU hardware via lightweight YuNet &amp; Y-DCT frequency warping.</p>
               </div>
               <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-700">
-                Pure ONNX / OpenCV
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-              <div>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Landmark Shift</span>
-                <div className="text-3xl font-extrabold text-slate-900 mt-2 mb-1">~1.0 px</div>
-                <p className="text-xs text-slate-600">Subtle sub-pixel facial landmark displacement to confuse alignment models.</p>
-              </div>
-              <div className="mt-4 pt-3 border-t border-slate-200/80 text-[11px] font-semibold text-slate-700">
-                Disrupts Deepfake Alignment
+                Pure ONNX / OpenCV Heuristic
               </div>
             </div>
           </div>
