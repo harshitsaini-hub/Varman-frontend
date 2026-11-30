@@ -11,9 +11,31 @@ const api = axios.create({
   baseURL: rawBaseUrl,
 });
 
+const TOKEN_KEY = 'varman_token';
+
+export function getStoredToken() {
+  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+}
+
+export function storeAuthToken(token, remember = true) {
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  if (!token) return;
+  if (remember) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    sessionStorage.setItem(TOKEN_KEY, token);
+  }
+}
+
+export function clearStoredToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
 // Interceptor to inject JWT token
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('varman_token');
+  const token = getStoredToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -25,7 +47,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      localStorage.removeItem('varman_token');
+      clearStoredToken();
       // Note: Do NOT force window.location.href = '/login' here,
       // as it breaks public routes like the Landing Page ('/').
       // ProtectedRoute handles redirecting to '/login' for protected routes.

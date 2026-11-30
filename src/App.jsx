@@ -40,6 +40,8 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<AuthPage />} />
+      <Route path="/register" element={<AuthPage initialMode="register" />} />
+      <Route path="/signup" element={<AuthPage initialMode="register" />} />
       <Route path="/forgot-password" element={<AuthPage initialMode="forgot" />} />
       <Route path="/spec" element={<EngineSpecPage />} />
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />

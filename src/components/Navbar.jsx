@@ -1,7 +1,7 @@
 import React, { useContext, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { Shield, Menu, X, Search, LayoutDashboard, Folder, LogOut, Cpu } from 'lucide-react';
+import { Shield, Menu, X, Search, LayoutDashboard, Folder, LogOut } from 'lucide-react';
 
 const Navbar = () => {
   const { user, logout } = useContext(AuthContext);
@@ -51,15 +51,26 @@ const Navbar = () => {
                 <Search className="w-3.5 h-3.5 absolute right-3 top-2.5 text-slate-400" />
               </div>
 
-              {/* User Avatar Chip */}
-              <div className="hidden md:flex items-center gap-2.5 pl-2 border-l border-slate-200">
-                <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                  {displayName.charAt(0).toUpperCase()}
+              {/* User Avatar Chip + Desktop Sign Out */}
+              <div className="hidden md:flex items-center gap-3 pl-2 border-l border-slate-200">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                    {displayName.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex flex-col text-left">
+                    <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{displayName}</span>
+                    <span className="text-[10px] font-mono text-slate-500 truncate max-w-[120px]">{user?.email || ''}</span>
+                  </div>
                 </div>
-                <div className="flex flex-col text-left">
-                  <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{displayName}</span>
-                  <span className="text-[10px] font-mono text-slate-500 truncate max-w-[120px]">{user?.email || ''}</span>
-                </div>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 transition-colors cursor-pointer"
+                  title="Sign out or switch account"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
               </div>
 
               {/* Mobile Menu Toggle Button */}
@@ -76,8 +87,8 @@ const Navbar = () => {
               <Link to="/login" className="text-xs font-semibold text-slate-700 hover:text-slate-900 px-3 py-2">
                 Sign In
               </Link>
-              <Link to="/login" className="text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-xl transition-colors shadow-sm">
-                Get Started
+              <Link to="/register" className="text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-xl transition-colors shadow-sm">
+                Create Account
               </Link>
             </div>
           )}

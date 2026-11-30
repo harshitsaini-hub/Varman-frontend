@@ -77,6 +77,9 @@ const AuthPage = ({ initialMode = 'login' }) => {
     setSuccessBanner('');
     if (targetMode === 'forgot') {
       navigate('/forgot-password', { replace: true });
+    } else if (targetMode === 'register') {
+      setForgotStep(1);
+      navigate('/register', { replace: true });
     } else {
       setForgotStep(1);
       navigate('/login', { replace: true });
@@ -101,11 +104,12 @@ const AuthPage = ({ initialMode = 'login' }) => {
 
     setLoading(true);
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       if (mode === 'login') {
-        await login(email.trim(), password);
+        await login(normalizedEmail, password, rememberDevice);
       } else {
-        const name = displayName.trim() || email.trim().split('@')[0];
-        await register(email.trim(), password, name);
+        const name = displayName.trim() || normalizedEmail.split('@')[0];
+        await register(normalizedEmail, password, name, rememberDevice);
       }
     } catch (err) {
       if (mode === 'login') {
@@ -140,7 +144,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
     setLoading(true);
     try {
       const res = await api.post('/auth/forgot-password/request', {
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
       });
       setForgotStep(2);
       setCountdown(60);
@@ -178,7 +182,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
     setLoading(true);
     try {
       const res = await api.post('/auth/forgot-password/verify-otp', {
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         otp: otp.trim(),
       });
       setForgotStep(3);
@@ -213,7 +217,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
     setLoading(true);
     try {
       const res = await api.post('/auth/forgot-password/reset', {
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         otp: otp.trim(),
         new_password: newPassword,
       });
@@ -280,13 +284,41 @@ const AuthPage = ({ initialMode = 'login' }) => {
             <span className="font-extrabold text-2xl tracking-tight text-slate-900">VARMAN</span>
           </Link>
 
-          <p className="text-xs text-slate-500 mb-6 text-center font-medium">
+          <p className="text-xs text-slate-500 mb-5 text-center font-medium">
             {mode === 'login' && 'Sign In to Varman Protection Console'}
             {mode === 'register' && 'Create a fresh account to protect your photos'}
             {mode === 'forgot' && forgotStep === 1 && 'Reset your password with a 6-digit email code'}
             {mode === 'forgot' && forgotStep === 2 && 'Enter verification code to confirm your identity'}
             {mode === 'forgot' && forgotStep === 3 && 'Choose a new password for your account'}
           </p>
+
+          {/* Visible Mode Switcher Tabs for Sign In / Create Account */}
+          {mode !== 'forgot' && (
+            <div className="w-full grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl mb-5">
+              <button
+                type="button"
+                onClick={() => switchToMode('login')}
+                className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  mode === 'login'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => switchToMode('register')}
+                className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  mode === 'register'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
 
           {/* Success Banner */}
           {successBanner && (
@@ -315,6 +347,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
                     <input
                       type="text"
                       id="displayName"
+                      autoComplete="name"
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-3.5 pr-10 text-slate-900 text-xs font-medium focus:outline-none transition-all placeholder:text-slate-400 focus:border-slate-400 focus:bg-white"
                       placeholder="Operator Alias"
                       value={displayName}
@@ -334,6 +367,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
                   <input
                     type="email"
                     id="email"
+                    autoComplete="email"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-3.5 pr-10 text-slate-900 text-xs font-medium focus:outline-none transition-all placeholder:text-slate-400 focus:border-slate-400 focus:bg-white"
                     placeholder="name@example.com"
                     value={email}
@@ -352,6 +386,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     id="password"
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-3.5 pr-10 text-slate-900 text-xs font-medium focus:outline-none transition-all placeholder:text-slate-400 focus:border-slate-400 focus:bg-white"
                     placeholder="••••••••••••"
                     value={password}

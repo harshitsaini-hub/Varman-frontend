@@ -1,5 +1,5 @@
 import React, { createContext, useState, useEffect } from 'react';
-import api from '../api';
+import api, { getStoredToken, storeAuthToken, clearStoredToken } from '../api';
 import { deriveVaultKey, persistVaultKey, restoreVaultKey, clearVaultKey } from '../utils/cryptoVault';
 import { clearVaultCache } from '../utils/vaultDB';
 
@@ -10,100 +10,107 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [vaultKey, setVaultKey] = useState(null);
 
-  const fetchUser = async () => {
+  const fetchUser = async (signal) => {
     try {
-      const res = await api.get('/auth/me');
+      const res = await api.get('/auth/me', signal ? { signal } : undefined);
       setUser(res.data);
-    } catch {
+      return res.data;
+    } catch (err) {
       setUser(null);
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+        console.warn('[Auth] Session check timed out while backend was starting up.');
+      }
+      return null;
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    const init = async () => {
-      if (localStorage.getItem('varman_token')) {
-        // Try to restore vault key from sessionStorage (survives page refresh)
-        try {
-          const restoredKey = await restoreVaultKey();
-          if (restoredKey) {
-            setVaultKey(restoredKey);
-          }
-        } catch (e) {
-          console.warn('[Vault] Could not restore vault key:', e);
-        }
+    let active = true;
+    const controller = new AbortController();
+    const AUTH_TIMEOUT_MS = 15000;
+    let timeoutId;
 
-        // Race the /auth/me call against a timeout so we don't hang
-        // forever when the Hugging Face Space is waking up from sleep.
-        const AUTH_TIMEOUT_MS = 8000;
-        try {
-          await Promise.race([
-            fetchUser(),
-            new Promise((_, reject) =>
-              setTimeout(() => reject(new Error('Backend timeout')), AUTH_TIMEOUT_MS)
-            ),
-          ]);
-        } catch (e) {
-          console.warn('[Auth] Backend did not respond in time, clearing stale session:', e.message);
-          localStorage.removeItem('varman_token');
-          setUser(null);
-          setLoading(false);
+    const init = async () => {
+      if (!getStoredToken()) {
+        if (active) setLoading(false);
+        return;
+      }
+
+      // Restore vault key from sessionStorage (survives page refresh)
+      try {
+        const restoredKey = await restoreVaultKey();
+        if (active && restoredKey) {
+          setVaultKey(restoredKey);
         }
-      } else {
-        setLoading(false);
+      } catch (e) {
+        console.warn('[Vault] Could not restore vault key:', e);
+      }
+
+      timeoutId = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+      try {
+        await fetchUser(controller.signal);
+      } finally {
+        clearTimeout(timeoutId);
       }
     };
+
     init();
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
   }, []);
 
-  const login = async (email, password) => {
+  const applyVaultAndSession = async (data, password, rememberDevice = true) => {
+    clearVaultCache();
+    storeAuthToken(data.access_token, rememberDevice);
+
+    // ── Vault Key Derivation ──────────────────────────────────────────
+    // Derive AES-256-GCM key from password + user's vault salt.
+    // The key lives in React state + sessionStorage ONLY — never sent to backend.
+    const vaultSalt = data.vault_salt;
+    if (vaultSalt) {
+      const key = await deriveVaultKey(password, vaultSalt);
+      setVaultKey(key);
+      await persistVaultKey(key);
+    }
+
+    if (data.user) {
+      setUser(data.user);
+      setLoading(false);
+    } else {
+      await fetchUser();
+    }
+  };
+
+  const login = async (email, password, rememberDevice = true) => {
     const formData = new URLSearchParams();
-    formData.append('username', email); // FastAPI OAuth2 uses 'username'
+    formData.append('username', email.trim().toLowerCase()); // FastAPI OAuth2 uses 'username'
     formData.append('password', password);
 
     const res = await api.post('/auth/login', formData, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
     });
-    
-    localStorage.setItem('varman_token', res.data.access_token);
 
-    // ── Vault Key Derivation ──────────────────────────────────────────
-    // Derive AES-256-GCM key from password + user's vault salt.
-    // The key lives in React state + sessionStorage ONLY — never sent to backend.
-    const vaultSalt = res.data.vault_salt;
-    if (vaultSalt) {
-      const key = await deriveVaultKey(password, vaultSalt);
-      setVaultKey(key);
-      await persistVaultKey(key);
-    }
-
-    await fetchUser();
+    await applyVaultAndSession(res.data, password, rememberDevice);
   };
 
-  const register = async (email, password, displayName) => {
+  const register = async (email, password, displayName, rememberDevice = true) => {
     const res = await api.post('/auth/register', {
-      email,
+      email: email.trim().toLowerCase(),
       password,
       display_name: displayName,
     });
 
-    localStorage.setItem('varman_token', res.data.access_token);
-
-    // ── Vault Key Derivation ──────────────────────────────────────────
-    const vaultSalt = res.data.vault_salt;
-    if (vaultSalt) {
-      const key = await deriveVaultKey(password, vaultSalt);
-      setVaultKey(key);
-      await persistVaultKey(key);
-    }
-
-    await fetchUser();
+    await applyVaultAndSession(res.data, password, rememberDevice);
   };
 
 
   const logout = () => {
-    localStorage.removeItem('varman_token');
+    clearStoredToken();
     sessionStorage.removeItem('varman_upload_logs');
     sessionStorage.removeItem('varman_guide_dashboard');
     sessionStorage.removeItem('varman_guide_upload');

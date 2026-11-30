@@ -1,19 +1,78 @@
-import { useContext } from 'react';
+import { useContext, useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { AuthContext } from '../context/AuthContext';
+import { getErrorMessage } from '../utils/errorHandler';
 import Navbar from '../components/Navbar';
 import HeroDemoCard from '../components/HeroDemoCard';
-import { Shield, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Shield, ArrowRight, CheckCircle2, Mail, Lock, User as UserIcon, UserPlus, Eye, EyeOff, LogOut } from 'lucide-react';
 
 const LandingPage = () => {
-  const { user } = useContext(AuthContext);
+  const { user, register, logout } = useContext(AuthContext);
   const navigate = useNavigate();
+  const emailInputRef = useRef(null);
+
+  // Direct front-page registration state
+  const [signupEmail, setSignupEmail] = useState('');
+  const [signupName, setSignupName] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [signupError, setSignupError] = useState('');
+  const [signupLoading, setSignupLoading] = useState(false);
+
+  const scrollToSignup = () => {
+    const el = document.getElementById('create-account');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => emailInputRef.current?.focus(), 350);
+    } else {
+      navigate('/register');
+    }
+  };
 
   const handleCTA = () => {
     if (user) {
       navigate('/upload');
     } else {
-      navigate('/login');
+      scrollToSignup();
+    }
+  };
+
+  const handleDirectRegister = async (e) => {
+    e.preventDefault();
+    setSignupError('');
+
+    const trimmedEmail = signupEmail.trim().toLowerCase();
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      setSignupError('Please enter a valid email address.');
+      return;
+    }
+
+    if (signupPassword.length < 8) {
+      setSignupError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    if (user && user.email?.toLowerCase() === trimmedEmail) {
+      setSignupError('You are already signed in with this email address.');
+      return;
+    }
+
+    setSignupLoading(true);
+    try {
+      const alias = signupName.trim() || trimmedEmail.split('@')[0];
+      await register(trimmedEmail, signupPassword, alias, true);
+      toast.success(`Account created for ${trimmedEmail}`);
+      navigate('/dashboard');
+    } catch (err) {
+      if (err.response?.status === 409) {
+        setSignupError('An account with this email already exists. Please sign in instead.');
+      } else {
+        setSignupError(getErrorMessage(err, 'Unable to create account right now. Please try again.'));
+      }
+    } finally {
+      setSignupLoading(false);
     }
   };
 
@@ -51,21 +110,39 @@ const LandingPage = () => {
               </p>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
                   onClick={handleCTA}
-                  className="bg-slate-900 text-white hover:bg-slate-800 font-semibold px-7 py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg flex items-center gap-2.5 text-sm"
+                  className="bg-slate-900 text-white hover:bg-slate-800 font-semibold px-7 py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg flex items-center gap-2.5 text-sm cursor-pointer"
                 >
                   <Shield className="w-4 h-4 text-emerald-400" />
-                  {user ? 'Go to Protection Console' : 'Start Protecting Photos'}
+                  {user ? 'Go to Protection Console' : 'Create Free Account'}
                   <ArrowRight className="w-4 h-4 text-slate-400" />
                 </button>
 
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={scrollToSignup}
+                    className="bg-white text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-400 font-semibold px-5 py-3.5 rounded-xl transition-all text-sm flex items-center gap-2 cursor-pointer"
+                  >
+                    <UserPlus className="w-4 h-4 text-emerald-600" />
+                    Create Different Account
+                  </button>
+                ) : (
+                  <Link
+                    to="/login"
+                    className="bg-white text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-400 font-semibold px-6 py-3.5 rounded-xl transition-all text-sm flex items-center gap-2"
+                  >
+                    Sign In
+                  </Link>
+                )}
+
                 <Link
                   to="/spec"
-                  className="bg-white text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-400 font-semibold px-6 py-3.5 rounded-xl transition-all text-sm flex items-center gap-2"
+                  className="text-slate-600 hover:text-slate-900 font-semibold px-3 py-3.5 text-sm transition-colors"
                 >
-                  View Engine Spec
+                  Engine Spec →
                 </Link>
               </div>
 
@@ -90,6 +167,147 @@ const LandingPage = () => {
             <div className="lg:col-span-5 w-full">
               <HeroDemoCard />
             </div>
+          </div>
+        </section>
+
+        {/* ── DIRECT FRONT-PAGE ACCOUNT CREATION ─────────────────────────── */}
+        <section id="create-account" className="max-w-7xl mx-auto px-6 md:px-12 pb-16">
+          <div className="bg-white border border-slate-200 rounded-3xl p-8 md:p-10 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 flex flex-col gap-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold uppercase tracking-wider w-fit">
+                <UserPlus className="w-3.5 h-3.5 text-emerald-600" />
+                Self-Service Account Setup
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                {user ? 'Create a different email account' : 'Create your account directly here'}
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Register any email address directly from the front page — your account and unique zero-knowledge vault salt are automatically provisioned on the server with no manual Space setup required.
+              </p>
+
+              {user && (
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <span className="text-slate-600">
+                    Signed in as <strong className="text-slate-900 font-mono">{user.email}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="inline-flex items-center gap-1.5 text-red-600 hover:text-red-700 font-bold cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Sign Out
+                  </button>
+                </div>
+              )}
+
+              <ul className="space-y-2 text-xs text-slate-600 font-medium pt-1">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Instant registration directly into the live database</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Browser-derived AES-256-GCM vault key per account</span>
+                </li>
+              </ul>
+            </div>
+
+            <form onSubmit={handleDirectRegister} className="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-4">
+              {signupError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold leading-relaxed">
+                  {signupError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="frontSignupEmail">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <input
+                      ref={emailInputRef}
+                      type="email"
+                      id="frontSignupEmail"
+                      autoComplete="email"
+                      className="w-full bg-white border border-slate-200 rounded-xl py-2.5 pl-3.5 pr-9 text-slate-900 text-xs font-medium focus:outline-none focus:border-slate-400 transition-all placeholder:text-slate-400"
+                      placeholder="you@example.com"
+                      value={signupEmail}
+                      onChange={(e) => setSignupEmail(e.target.value)}
+                      required
+                    />
+                    <Mail className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="frontSignupName">
+                    Display Name (Optional)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      id="frontSignupName"
+                      autoComplete="name"
+                      maxLength={100}
+                      className="w-full bg-white border border-slate-200 rounded-xl py-2.5 pl-3.5 pr-9 text-slate-900 text-xs font-medium focus:outline-none focus:border-slate-400 transition-all placeholder:text-slate-400"
+                      placeholder="Operator Alias"
+                      value={signupName}
+                      onChange={(e) => setSignupName(e.target.value)}
+                    />
+                    <UserIcon className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="frontSignupPassword">
+                  Password (minimum 8 characters)
+                </label>
+                <div className="relative">
+                  <input
+                    type={showSignupPassword ? 'text' : 'password'}
+                    id="frontSignupPassword"
+                    autoComplete="new-password"
+                    className="w-full bg-white border border-slate-200 rounded-xl py-2.5 pl-3.5 pr-10 text-slate-900 text-xs font-medium focus:outline-none focus:border-slate-400 transition-all placeholder:text-slate-400"
+                    placeholder="••••••••••••"
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSignupPassword(!showSignupPassword)}
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
+                    title={showSignupPassword ? 'Hide Password' : 'Show Password'}
+                  >
+                    {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <button
+                  type="submit"
+                  disabled={signupLoading}
+                  className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 text-xs cursor-pointer disabled:opacity-60"
+                >
+                  <Lock className="w-3.5 h-3.5 text-emerald-400" />
+                  {signupLoading
+                    ? 'Creating Account...'
+                    : user
+                      ? 'Create & Switch to This Account'
+                      : 'Create Account & Sign In'}
+                </button>
+                <Link
+                  to="/login"
+                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-4 text-center"
+                >
+                  Already have an account? Sign in
+                </Link>
+              </div>
+            </form>
           </div>
         </section>
 
