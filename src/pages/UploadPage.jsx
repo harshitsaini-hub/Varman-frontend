@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef, useContext } from 'react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorHandler';
 import api from '../api';
 import ImageCompare from '../components/ImageCompare';
 import { AuthContext } from '../context/AuthContext';
+import { encryptBlob } from '../utils/cryptoVault';
+import { cacheImage } from '../utils/vaultDB';
 import {
   Shield,
   Upload,
@@ -15,10 +18,14 @@ import {
   FileImage,
   XCircle,
   AlertTriangle,
+  Lock,
+  Trash2,
+  EyeOff,
+  ArrowRight,
 } from 'lucide-react';
 
 const UploadPage = () => {
-  const { user } = useContext(AuthContext);
+  const { vaultKey } = useContext(AuthContext);
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [protectedUrl, setProtectedUrl] = useState(null);
@@ -28,11 +35,10 @@ const UploadPage = () => {
   const [uploading, setUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [currentImageId, setCurrentImageId] = useState(null);
+  const [vaultSealed, setVaultSealed] = useState(false);
 
   // Server capabilities state (Fail-closed: default gpuAvailable to false until server explicitly confirms)
-  const [capabilities, setCapabilities] = useState(null);
   const [gpuAvailable, setGpuAvailable] = useState(false);
-  const [capabilitiesLoading, setCapabilitiesLoading] = useState(true);
 
   // 409 Conflict fallback consent modal state & focus management refs
   const [showFallbackModal, setShowFallbackModal] = useState(false);
@@ -52,7 +58,6 @@ const UploadPage = () => {
       try {
         const res = await api.get('/capabilities');
         if (isMounted && res.data) {
-          setCapabilities(res.data);
           const hasGpu = Boolean(res.data.gpu_available);
           setGpuAvailable(hasGpu);
           // Default to Hard only when the server explicitly confirms GPU is ready
@@ -69,17 +74,20 @@ const UploadPage = () => {
           setGpuAvailable(false);
           setMode('fast');
         }
-      } finally {
-        if (isMounted) setCapabilitiesLoading(false);
       }
     };
     fetchCapabilities();
 
     return () => {
       isMounted = false;
+      if (pollInterval.current) clearInterval(pollInterval.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       if (protectedUrl) URL.revokeObjectURL(protectedUrl);
-      if (pollInterval.current) clearInterval(pollInterval.current);
     };
   }, [previewUrl, protectedUrl]);
 
@@ -130,6 +138,7 @@ const UploadPage = () => {
     setStatus(null);
     setMetrics(null);
     setCurrentImageId(null);
+    setVaultSealed(false);
   };
 
   const handleFileChange = (e) => {
@@ -165,6 +174,7 @@ const UploadPage = () => {
     setStatus(null);
     setMetrics(null);
     setCurrentImageId(null);
+    setVaultSealed(false);
     if (pollInterval.current) clearInterval(pollInterval.current);
   };
 
@@ -176,7 +186,7 @@ const UploadPage = () => {
     setMode(newMode);
   };
 
-  const pollImageStatus = (imageId) => {
+  const pollImageStatus = (imageId, originalFilename) => {
     pollInterval.current = setInterval(async () => {
       try {
         const res = await api.get(`/images/status/${imageId}`);
@@ -185,15 +195,42 @@ const UploadPage = () => {
 
         if (data.status === 'completed') {
           clearInterval(pollInterval.current);
-          setUploading(false);
           setMetrics(data);
           setProcessingTimeMs(data.processing_time_ms);
 
-          // Fetch protected image blob
-          const imgRes = await api.get(`/images/download/${imageId}`, { responseType: 'blob' });
-          const objectUrl = URL.createObjectURL(imgRes.data);
-          setProtectedUrl(objectUrl);
-          toast.success("Image protection pipeline completed!");
+          try {
+            const imgRes = await api.get(`/images/download/${imageId}`, { responseType: 'blob' });
+            const plainBlob = imgRes.data;
+            const objectUrl = URL.createObjectURL(plainBlob);
+            setProtectedUrl(objectUrl);
+
+            // Seal protected output in browser-encrypted zero-knowledge vault
+            if (vaultKey && !data.vault_sealed) {
+              try {
+                const encryptedBuffer = await encryptBlob(vaultKey, plainBlob);
+                const encryptedBlob = new Blob([encryptedBuffer]);
+                const sealForm = new FormData();
+                sealForm.append('vault_blob', encryptedBlob, `${imageId}_vault.enc`);
+                await api.post(`/images/${imageId}/vault`, sealForm, {
+                  headers: { 'Content-Type': 'multipart/form-data' },
+                });
+                setVaultSealed(true);
+                setMetrics((prev) => (prev ? { ...prev, vault_sealed: true } : prev));
+                await cacheImage(imageId, plainBlob, { filename: originalFilename });
+              } catch (vaultErr) {
+                console.warn('[Vault] Client-side vault sealing skipped:', vaultErr);
+              }
+            } else if (data.vault_sealed) {
+              setVaultSealed(true);
+            }
+
+            toast.success("Image protection pipeline completed!");
+          } catch (downloadErr) {
+            console.error("Failed to download protected image:", downloadErr);
+            toast.error(getErrorMessage(downloadErr, "Protection completed, but failed to retrieve result."));
+          } finally {
+            setUploading(false);
+          }
         } else if (data.status === 'failed') {
           clearInterval(pollInterval.current);
           setUploading(false);
@@ -216,9 +253,11 @@ const UploadPage = () => {
       return;
     }
 
+    const selectedFilename = file.name;
     setUploading(true);
-    setStatus('processing');
+    setStatus('pending');
     setMetrics(null);
+    setVaultSealed(false);
 
     const formData = new FormData();
     formData.append('files', file);
@@ -237,7 +276,7 @@ const UploadPage = () => {
       const queuedImage = res.data[0];
       if (queuedImage && queuedImage.id) {
         setCurrentImageId(queuedImage.id);
-        pollImageStatus(queuedImage.id);
+        pollImageStatus(queuedImage.id, selectedFilename);
       }
     } catch (err) {
       setUploading(false);
@@ -350,6 +389,53 @@ const UploadPage = () => {
                 </p>
               </div>
             )}
+          </div>
+
+          {/* Privacy & Zero-Retention Guarantee Card */}
+          <div className="bg-emerald-50/60 border border-emerald-200 rounded-3xl p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-950 uppercase tracking-wider">
+                <Lock className="w-4 h-4 text-emerald-700" />
+                Your Photo Privacy Guarantee
+              </div>
+              <Link
+                to="/spec#privacy"
+                className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 inline-flex items-center gap-1 underline underline-offset-2"
+              >
+                Privacy Architecture <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] text-emerald-900/90">
+              <div className="bg-white/85 border border-emerald-200/80 rounded-2xl p-3 flex flex-col gap-1">
+                <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <Trash2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  Raw Photo Auto-Purged
+                </span>
+                <span className="text-slate-600 leading-relaxed">
+                  Your original photo is deleted from disk as soon as protection finishes, fails, or cancels.
+                </span>
+              </div>
+              <div className="bg-white/85 border border-emerald-200/80 rounded-2xl p-3 flex flex-col gap-1">
+                <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  AES-256-GCM Vault
+                </span>
+                <span className="text-slate-600 leading-relaxed">
+                  {vaultKey
+                    ? 'Protected output is encrypted in your browser before storage; plaintext on server is deleted.'
+                    : 'Sign in with password to enable browser-side AES-256-GCM encryption for stored outputs.'}
+                </span>
+              </div>
+              <div className="bg-white/85 border border-emerald-200/80 rounded-2xl p-3 flex flex-col gap-1">
+                <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <EyeOff className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  Zero AI Training
+                </span>
+                <span className="text-slate-600 leading-relaxed">
+                  Photos are never used to train models or shared; delete anytime from your Asset Vault.
+                </span>
+              </div>
+            </div>
           </div>
 
           {/* Engine Mode Selection Card */}
@@ -531,12 +617,19 @@ const UploadPage = () => {
         <div className="lg:col-span-6 flex flex-col gap-6">
           {protectedUrl && previewUrl ? (
             <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col gap-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Protection Complete
-                </span>
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3 gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Protection Complete
+                  </span>
+                  {vaultSealed && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+                      <Lock className="w-3 h-3" /> Original Purged · Vault Sealed
+                    </span>
+                  )}
+                </div>
                 {processingTimeMs && (
-                  <span className="text-xs font-mono font-bold text-slate-600">
+                  <span className="text-xs font-mono font-bold text-slate-600 shrink-0">
                     {processingTimeMs} ms
                   </span>
                 )}
@@ -651,7 +744,9 @@ const UploadPage = () => {
               {uploading ? (
                 <div className="flex flex-col items-center gap-4">
                   <div className="w-16 h-16 rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin"></div>
-                  <h3 className="font-bold text-slate-900 text-lg">Processing Portrait</h3>
+                  <h3 className="font-bold text-slate-900 text-lg">
+                    {status === 'pending' ? 'Queued for Protection' : 'Processing Portrait'}
+                  </h3>
                   <p className="text-xs text-slate-500 max-w-xs">
                     {mode === 'hard'
                       ? 'Executing server GPU paste-aware EOT-PGD optimization across ArcFace and FaceNet surrogate networks...'
