@@ -183,10 +183,10 @@ const DashboardPage = () => {
             </div>
           </div>
           <div className="text-3xl font-extrabold text-slate-900 font-mono">
-            {loading ? '...' : stats?.avg_ssim ? stats.avg_ssim.toFixed(4) : '0.9420'}
+            {loading ? '...' : stats?.avg_ssim != null ? stats.avg_ssim.toFixed(4) : '—'}
           </div>
           <div className="flex items-center gap-1 mt-2 text-xs text-slate-500 font-medium">
-            <span>Target SSIM ≥ 0.900 (Guardrail Pass)</span>
+            <span>Fast Mode target: SSIM ≥ 0.900</span>
           </div>
         </div>
 
@@ -199,7 +199,7 @@ const DashboardPage = () => {
             </div>
           </div>
           <div className="text-3xl font-extrabold text-slate-900 font-mono">
-            {loading ? '...' : stats?.avg_psnr ? `${stats.avg_psnr.toFixed(1)} dB` : '34.8 dB'}
+            {loading ? '...' : stats?.avg_psnr != null ? `${stats.avg_psnr.toFixed(1)} dB` : '—'}
           </div>
           <div className="flex items-center gap-1 mt-2 text-xs text-slate-500 font-medium">
             <span>Human visual transparent threshold</span>
@@ -215,10 +215,14 @@ const DashboardPage = () => {
             </div>
           </div>
           <div className="text-3xl font-extrabold text-slate-900 font-mono">
-            {loading ? '...' : stats?.total_time_ms ? `${(stats.total_time_ms / 1000).toFixed(1)}s` : '0.0s'}
+            {loading
+              ? '...'
+              : stats?.total_processing_time_ms != null
+                ? `${(stats.total_processing_time_ms / 1000).toFixed(1)}s`
+                : '—'}
           </div>
           <div className="flex items-center gap-1 mt-2 text-xs text-slate-500 font-medium">
-            <span>Pure ONNX CPU latency</span>
+            <span>Cumulative protection runtime</span>
           </div>
         </div>
       </div>
@@ -239,7 +243,11 @@ const DashboardPage = () => {
                 </div>
               </div>
               <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-                100% Guardrail Pass Rate
+                {loading
+                  ? '...'
+                  : stats
+                    ? `${stats.completed_images ?? 0} / ${stats.total_images ?? 0} Completed`
+                    : 'Unavailable'}
               </span>
             </div>
 
@@ -251,11 +259,21 @@ const DashboardPage = () => {
                     <Layers className="w-3.5 h-3.5 text-slate-500" /> Facial Landmark Shift (Δpx)
                   </span>
                   <span className="font-mono text-slate-900">
-                    {stats?.avg_landmark_shift_delta_px ? `${stats.avg_landmark_shift_delta_px.toFixed(1)}px Shift` : '4.8px Shift'} / 5.0px Max
+                    {stats?.avg_landmark_shift_delta_px != null
+                      ? `${stats.avg_landmark_shift_delta_px.toFixed(1)}px Shift`
+                      : 'Per-image only (see Vault)'}
                   </span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-emerald-500 h-full rounded-full" style={{ width: '92%' }}></div>
+                  <div
+                    className="bg-emerald-500 h-full rounded-full"
+                    style={{
+                      width:
+                        stats?.avg_landmark_shift_delta_px != null
+                          ? `${Math.min(100, (stats.avg_landmark_shift_delta_px / 5) * 100)}%`
+                          : '0%',
+                    }}
+                  ></div>
                 </div>
               </div>
 
@@ -266,11 +284,21 @@ const DashboardPage = () => {
                     <Zap className="w-3.5 h-3.5 text-slate-500" /> Y-Luminance DCT Perturbation (Resilience)
                   </span>
                   <span className="font-mono text-slate-900">
-                    {stats?.avg_y_npr ? `${stats.avg_y_npr.toFixed(1)}% Y-NPR Ratio` : '114.5% Y-NPR Ratio'}
+                    {stats?.avg_y_npr != null
+                      ? `${stats.avg_y_npr.toFixed(1)}% Y-NPR Ratio`
+                      : 'Per-image only (see Vault)'}
                   </span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-slate-900 h-full rounded-full" style={{ width: '88%' }}></div>
+                  <div
+                    className="bg-slate-900 h-full rounded-full"
+                    style={{
+                      width:
+                        stats?.avg_y_npr != null
+                          ? `${Math.min(100, Math.max(0, stats.avg_y_npr))}%`
+                          : '0%',
+                    }}
+                  ></div>
                 </div>
               </div>
 
@@ -278,20 +306,32 @@ const DashboardPage = () => {
               <div>
                 <div className="flex justify-between items-center mb-1.5 font-bold">
                   <span className="text-slate-700 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Human Visual Transparency (SSIM Target)
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Human Visual Transparency (Mean SSIM)
                   </span>
-                  <span className="font-mono text-emerald-600">SSIM ≥ 0.900 (Satisfied)</span>
+                  <span className="font-mono text-emerald-600">
+                    {stats?.avg_ssim != null
+                      ? `${stats.avg_ssim.toFixed(4)} (${stats.avg_ssim >= 0.9 ? '≥ 0.900' : '< 0.900'})`
+                      : 'No completed jobs yet'}
+                  </span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-emerald-500 h-full rounded-full" style={{ width: '94%' }}></div>
+                  <div
+                    className="bg-emerald-500 h-full rounded-full"
+                    style={{
+                      width:
+                        stats?.avg_ssim != null
+                          ? `${Math.min(100, Math.max(0, stats.avg_ssim * 100))}%`
+                          : '0%',
+                    }}
+                  ></div>
                 </div>
               </div>
             </div>
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Evaluated across all processed face images</span>
-            <span className="font-semibold text-slate-600">Guaranteed Non-Hallucinated</span>
+            <span>Evaluated across processed jobs in your account</span>
+            <span className="font-semibold text-slate-600">Live Backend Telemetry</span>
           </div>
         </div>
 
@@ -372,7 +412,7 @@ const DashboardPage = () => {
                 <div className="truncate pr-2">
                   <div className="text-xs font-bold text-slate-900 truncate">{img.original_filename}</div>
                   <div className="text-[10px] font-mono text-slate-500 mt-0.5">
-                    {img.preset_name || 'Balanced'} • SSIM {img.ssim_score ? img.ssim_score.toFixed(4) : '0.942'}
+                    {img.preset_name || '—'} • SSIM {img.ssim_score != null ? img.ssim_score.toFixed(4) : '—'}
                   </div>
                 </div>
                 <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
