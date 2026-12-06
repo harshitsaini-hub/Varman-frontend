@@ -7,7 +7,7 @@ const ImageCompare = ({ originalUrl, protectedUrl }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [amplification, setAmplification] = useState(15);
   const [lensPos, setLensPos] = useState({ x: 50, y: 50 });
-  const [heatmapLoaded, setHeatmapLoaded] = useState(false);
+  const [heatmapUrl, setHeatmapUrl] = useState(null);
 
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
@@ -131,7 +131,7 @@ const ImageCompare = ({ originalUrl, protectedUrl }) => {
     }
 
     ctx.putImageData(heatmapData, 0, 0);
-    setHeatmapLoaded(true);
+    setHeatmapUrl(canvas.toDataURL());
   };
 
   useEffect(() => {
@@ -267,7 +267,7 @@ const ImageCompare = ({ originalUrl, protectedUrl }) => {
         {mode === 'heatmap' && (
           <div className="relative w-full h-full">
             <img
-              src={canvasRef.current ? canvasRef.current.toDataURL() : protectedUrl}
+              src={heatmapUrl || protectedUrl}
               alt="Adversarial Noise Heatmap"
               className="w-full h-full object-cover block"
             />
@@ -294,7 +294,7 @@ const ImageCompare = ({ originalUrl, protectedUrl }) => {
                 top: `${lensPos.y}%`,
                 left: `${lensPos.x}%`,
                 transform: 'translate(-50%, -50%)',
-                backgroundImage: `url(${canvasRef.current ? canvasRef.current.toDataURL() : originalUrl})`,
+                backgroundImage: `url(${heatmapUrl || originalUrl})`,
                 backgroundPosition: `${lensPos.x}% ${lensPos.y}%`,
                 backgroundSize: '400px 400px',
               }}
