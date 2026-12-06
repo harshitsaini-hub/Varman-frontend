@@ -91,7 +91,7 @@ const EngineSpecPage = () => {
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Automated Suite &amp; Privacy</span>
-                <div className="text-3xl font-extrabold text-slate-900 mt-2 mb-1">79 Tests Passing</div>
+                <div className="text-3xl font-extrabold text-slate-900 mt-2 mb-1">82 Tests Passing</div>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Verified auth/OTP hardening, 1–100 concurrent client queue gating, 409 GPU consent enforcement, 4096 px bounds, original-upload deletion, and repo secret hygiene (+18 HF Deploy checks).
                 </p>
@@ -218,7 +218,7 @@ const EngineSpecPage = () => {
                 Phase 2 CPU Pipeline Measurements
               </h2>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                Measured averages across 3 sample portrait images (<code>test.jpeg</code>, <code>grace_hopper.jpg</code>, <code>astronaut.png</code>) on CPU ONNX across Light, Balanced, and Aggressive Fast Mode presets. These metrics measure visual similarity and Y-channel JPEG signal persistence, not deep biometric evasion.
+                Measured averages across 3 sample portrait images (<code>test.jpeg</code>, <code>grace_hopper.jpg</code>, <code>astronaut.png</code>) on CPU ONNX across Light, Balanced, and Aggressive Fast Mode presets. These metrics measure visual similarity and un-clamped Y-channel energy retention from <code>benchmarks/phase2_results.json</code> (values &gt;100% reflect quantized energy ratio before the runtime 100% cap), not deep biometric evasion.
               </p>
             </div>
 

@@ -150,11 +150,11 @@ const LandingPage = () => {
               <div className="grid grid-cols-3 gap-3 pt-6 border-t border-slate-200/80">
                 <div className="flex flex-col">
                   <span className="font-bold text-emerald-600 text-base sm:text-lg">SSIM ≥ 0.90</span>
-                  <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Quality Guardrail</span>
+                  <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Fast Mode Target</span>
                 </div>
                 <div className="flex flex-col border-l border-slate-200 pl-3">
-                  <span className="font-bold text-emerald-600 text-base sm:text-lg">Y-NPR 93–137%</span>
-                  <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">JPEG Survival</span>
+                  <span className="font-bold text-emerald-600 text-base sm:text-lg">43.97% Mean</span>
+                  <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">F5 Evasion (Q50)</span>
                 </div>
                 <div className="flex flex-col border-l border-slate-200 pl-3">
                   <span className="font-bold text-emerald-600 text-base sm:text-lg">&lt; 1 sec</span>
@@ -389,7 +389,7 @@ const LandingPage = () => {
                   </p>
                 </div>
                 <div className="mt-4 pt-3 border-t border-slate-200/60 text-[11px] font-bold text-emerald-600">
-                  Global SSIM ≥ 0.90 Guaranteed
+                  Fast Mode SSIM ≥ 0.90 Target
                 </div>
               </div>
             </div>
@@ -407,7 +407,7 @@ const LandingPage = () => {
                 Why Pixel Noise Fails & Why Varman Works
               </h2>
               <p className="text-slate-600 text-sm font-normal">
-                Most anti-AI tools use pixel-level noise ($L_\infty$) that Instagram and WhatsApp strip away instantly. Here is how Varman differs:
+                Most anti-AI tools use pixel-level noise (L∞) that Instagram and WhatsApp strip away instantly. Here is how Varman differs:
               </p>
             </div>
 
@@ -450,7 +450,7 @@ const LandingPage = () => {
                 <ul className="flex flex-col gap-3 text-xs text-slate-700 font-medium">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Luminance DCT perturbations <span className="text-emerald-600 font-bold">survive JPEG Q95–Q60 compression</span> (Y-NPR 93–137%).</span>
+                    <span>Luminance DCT perturbations are <span className="text-emerald-600 font-bold">tested under JPEG Q95–Q50 compression</span>.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -458,7 +458,7 @@ const LandingPage = () => {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Sub-second execution with enforced <span className="text-emerald-600 font-bold">SSIM ≥ 0.90 guardrail</span>.</span>
+                    <span>Fast CPU presets apply an adaptive <span className="text-emerald-600 font-bold">SSIM ≥ 0.90 guardrail</span>.</span>
                   </li>
                 </ul>
               </div>
