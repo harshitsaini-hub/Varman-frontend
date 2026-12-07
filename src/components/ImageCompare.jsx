@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Split, Eye, Activity, Search, Shield, Sliders } from 'lucide-react';
+import { Split, Activity, Search } from 'lucide-react';
 
 const ImageCompare = ({ originalUrl, protectedUrl }) => {
   const [mode, setMode] = useState('split'); // 'split' | 'heatmap' | 'lens'
@@ -56,29 +56,7 @@ const ImageCompare = ({ originalUrl, protectedUrl }) => {
     };
   }, [isDragging, mode]);
 
-  const generateHeatmap = useCallback(() => {
-    if (!originalUrl || !protectedUrl || !canvasRef.current) return;
-
-    const img1 = new Image();
-    const img2 = new Image();
-    img1.crossOrigin = 'Anonymous';
-    img2.crossOrigin = 'Anonymous';
-
-    let loadedCount = 0;
-    const onImgLoad = () => {
-      loadedCount++;
-      if (loadedCount === 2) {
-        renderDifferenceCanvas(img1, img2);
-      }
-    };
-
-    img1.onload = onImgLoad;
-    img2.onload = onImgLoad;
-    img1.src = originalUrl;
-    img2.src = protectedUrl;
-  }, [originalUrl, protectedUrl, amplification]);
-
-  const renderDifferenceCanvas = (img1, img2) => {
+  const renderDifferenceCanvas = useCallback((img1, img2) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -132,7 +110,29 @@ const ImageCompare = ({ originalUrl, protectedUrl }) => {
 
     ctx.putImageData(heatmapData, 0, 0);
     setHeatmapUrl(canvas.toDataURL());
-  };
+  }, [amplification]);
+
+  const generateHeatmap = useCallback(() => {
+    if (!originalUrl || !protectedUrl || !canvasRef.current) return;
+
+    const img1 = new Image();
+    const img2 = new Image();
+    img1.crossOrigin = 'Anonymous';
+    img2.crossOrigin = 'Anonymous';
+
+    let loadedCount = 0;
+    const onImgLoad = () => {
+      loadedCount++;
+      if (loadedCount === 2) {
+        renderDifferenceCanvas(img1, img2);
+      }
+    };
+
+    img1.onload = onImgLoad;
+    img2.onload = onImgLoad;
+    img1.src = originalUrl;
+    img2.src = protectedUrl;
+  }, [originalUrl, protectedUrl, renderDifferenceCanvas]);
 
   useEffect(() => {
     generateHeatmap();

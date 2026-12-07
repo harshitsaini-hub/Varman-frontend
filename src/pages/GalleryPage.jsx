@@ -11,17 +11,11 @@ import {
   Folder, 
   Download, 
   Trash2, 
-  Shield, 
   AlertTriangle, 
   Plus, 
-  CheckCircle2, 
-  Lock, 
   ArrowUpDown, 
-  Filter, 
   CheckSquare, 
-  Square, 
-  X, 
-  AlertCircle 
+  Square
 } from 'lucide-react';
 
 const GalleryPage = () => {
@@ -139,7 +133,6 @@ const GalleryPage = () => {
     const idsToDelete = [...selectedIds];
     setDeleteModal({ open: false, type: 'bulk', targetId: null, targetFilename: '' });
 
-    const previousImages = [...images];
     setImages(images.filter(img => !idsToDelete.includes(img.id)));
     setSelectedIds([]);
     toast.success(`Deleted ${idsToDelete.length} assets securely.`);

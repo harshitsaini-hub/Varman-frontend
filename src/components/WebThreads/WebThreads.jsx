@@ -297,7 +297,9 @@ const WebThreads = ({
       ctxMap.delete(container);
       try {
         container.removeChild(canvas);
-      } catch {}
+      } catch {
+        // Canvas may already have been detached on unmount
+      }
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, []);

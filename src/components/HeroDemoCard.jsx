@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Shield, Eye, Activity, CheckCircle, Sliders, Zap, AlertTriangle, Lock, MousePointer } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Shield, Eye, Activity, CheckCircle, Sliders, Zap, AlertTriangle, MousePointer } from 'lucide-react';
 
 const HeroDemoCard = () => {
   const [preset, setPreset] = useState('Balanced');
