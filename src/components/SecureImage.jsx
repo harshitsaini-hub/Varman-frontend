@@ -43,6 +43,14 @@ const SecureImage = ({ src, imageId, encrypted = false, alt, className, style, .
           }
         }
 
+        if (encrypted && !vaultKey) {
+          if (isMounted) {
+            setError(true);
+            setLoading(false);
+          }
+          return;
+        }
+
         // ── Fetch from backend ────────────────────────────────────────
         const response = await api.get(src, { responseType: 'blob' });
 
@@ -118,7 +126,9 @@ const SecureImage = ({ src, imageId, encrypted = false, alt, className, style, .
         }}
       >
         <AlertCircle size={20} />
-        <span style={{ fontSize: '0.8rem', fontWeight: 500 }}>Failed to Load</span>
+        <span style={{ fontSize: '0.8rem', fontWeight: 500 }}>
+          {encrypted && !vaultKey ? 'Vault Locked (Sign In to Decrypt)' : 'Failed to Load'}
+        </span>
       </div>
     );
   }

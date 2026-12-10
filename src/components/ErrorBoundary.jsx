@@ -22,68 +22,27 @@ class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div 
-          className="app-container items-center justify-center" 
-          style={{ 
-            minHeight: '100vh',
-            width: '100vw',
-            background: 'radial-gradient(circle at center, var(--bg-panel) 0%, var(--bg-dark) 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontFamily: "var(--font-sans)",
-            color: "var(--text-main)"
-          }}
-        >
-          <div 
-            className="glass-panel" 
-            style={{ 
-              maxWidth: '480px', 
-              width: '90%', 
-              textAlign: 'center',
-              padding: '40px',
-              border: '1px solid var(--accent-violet)',
-              boxShadow: '0 0 30px var(--accent-violet-glow)'
-            }}
-          >
-            <ShieldAlert size={56} color="var(--accent-violet)" style={{ margin: '0 auto 20px' }} />
-            <h2 className="text-gradient" style={{ fontSize: '1.8rem', marginBottom: '12px' }}>System Crash Detected</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginBottom: '24px', lineHeight: '1.6' }}>
-              The Varman cockpit encountered an unexpected runtime failure. The security integrity of your active operations remains unaffected, but the interface requires a reload.
+        <div className="min-h-screen w-full bg-slate-50 text-slate-900 font-sans flex items-center justify-center p-6">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-xl max-w-md w-full p-8 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto mb-5">
+              <ShieldAlert className="w-7 h-7" />
+            </div>
+            <h2 className="text-xl font-extrabold text-slate-900 mb-2">Unexpected Application Error</h2>
+            <p className="text-xs text-slate-600 mb-6 leading-relaxed">
+              The Varman interface encountered an unexpected runtime error. Reload the page to recover cleanly.
             </p>
             {this.state.error && (
-              <div 
-                style={{ 
-                  textAlign: 'left', 
-                  background: 'rgba(0,0,0,0.3)', 
-                  padding: '12px 16px', 
-                  borderRadius: '6px', 
-                  fontSize: '0.8rem', 
-                  fontFamily: 'var(--font-mono)',
-                  color: 'var(--accent-cyan)',
-                  marginBottom: '24px',
-                  maxHeight: '120px',
-                  overflowY: 'auto',
-                  border: '1px solid rgba(255,255,255,0.05)'
-                }}
-              >
+              <div className="text-left bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono text-red-700 mb-6 max-h-32 overflow-y-auto break-words">
                 {this.state.error.toString()}
               </div>
             )}
-            <button 
-              className="btn btn-primary" 
+            <button
+              type="button"
               onClick={this.handleRestart}
-              style={{ 
-                width: '100%', 
-                gap: '10px', 
-                borderColor: 'var(--accent-violet)', 
-                color: '#fff',
-                background: 'linear-gradient(135deg, rgba(138, 43, 226, 0.2), rgba(0, 240, 255, 0.1))',
-                boxShadow: '0 0 10px var(--accent-violet-glow)' 
-              }}
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-3.5 px-5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
             >
-              <RefreshCw size={16} />
-              <span>Restart Console</span>
+              <RefreshCw className="w-4 h-4 text-emerald-400" />
+              <span>Reload Console</span>
             </button>
           </div>
         </div>

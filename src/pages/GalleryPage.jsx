@@ -61,13 +61,16 @@ const GalleryPage = () => {
 
       let downloadBlob = res.data;
 
-      if (vaultSealed && vaultKey) {
+      if (vaultSealed) {
         const cached = await getCachedImage(id);
         if (cached) {
           downloadBlob = cached.blob;
-        } else {
+        } else if (vaultKey) {
           const encBuffer = await res.data.arrayBuffer();
           downloadBlob = await decryptBlob(vaultKey, encBuffer);
+        } else {
+          toast.error("Vault key unavailable. Sign in with your password to decrypt this file.", { id: downloadToast });
+          return;
         }
       }
 
@@ -169,7 +172,7 @@ const GalleryPage = () => {
     .sort((a, b) => {
       if (sortBy === 'DATE_DESC') return new Date(b.created_at) - new Date(a.created_at);
       if (sortBy === 'DATE_ASC') return new Date(a.created_at) - new Date(a.created_at);
-      if (sortBy === 'SIZE_DESC') return b.original_size_bytes - a.original_size_bytes;
+      if (sortBy === 'SIZE_DESC') return (b.original_size_bytes || 0) - (a.original_size_bytes || 0);
       return 0;
     });
 
@@ -335,7 +338,7 @@ const GalleryPage = () => {
                   </button>
 
                   <div className="relative h-44 w-full bg-slate-900 overflow-hidden">
-                    {isCompleted || isFailed ? (
+                    {isCompleted ? (
                       <SecureImage
                         src={`/images/download/${img.id}`}
                         imageId={img.id}
@@ -343,9 +346,21 @@ const GalleryPage = () => {
                         alt={img.original_filename}
                         className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"
                       />
+                    ) : isFailed ? (
+                      <div className="flex flex-col items-center justify-center h-full gap-1.5 text-center p-4 bg-red-950/30">
+                        <AlertTriangle className="w-6 h-6 text-red-400" />
+                        <span className="text-xs text-red-200 font-bold">Protection Failed</span>
+                        {img.error_message && (
+                          <span className="text-[10px] text-red-300/80 line-clamp-2 max-w-[200px]">
+                            {img.error_message}
+                          </span>
+                        )}
+                      </div>
                     ) : (
                       <div className="flex flex-col items-center justify-center h-full gap-2 text-center p-4">
-                        <span className="text-xs text-white font-mono font-bold">Processing...</span>
+                        <span className="text-xs text-white font-mono font-bold">
+                          {img.status === 'cancelled' ? 'Cancelled' : 'Processing...'}
+                        </span>
                       </div>
                     )}
 
@@ -362,17 +377,17 @@ const GalleryPage = () => {
                       </h4>
                       <div className="flex items-center gap-2 mt-2 text-[11px]">
                         <span className="bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded-md">
-                          {img.preset_name || 'Balanced'}
+                          {img.preset_name || '—'}
                         </span>
                         <span className="font-mono text-emerald-600 font-bold">
-                          SSIM {img.ssim_score ? img.ssim_score.toFixed(4) : '0.9410'}
+                          SSIM {img.ssim_score != null ? img.ssim_score.toFixed(4) : '—'}
                         </span>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
                       <button
-                        disabled={!isCompleted && !isFailed}
+                        disabled={!isCompleted}
                         onClick={() => downloadImage(img.id, img.original_filename, img.vault_sealed)}
                         className="flex-1 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs"
                       >

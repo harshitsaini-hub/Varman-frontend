@@ -628,7 +628,7 @@ const UploadPage = () => {
                     </span>
                   )}
                 </div>
-                {processingTimeMs && (
+                {processingTimeMs != null && (
                   <span className="text-xs font-mono font-bold text-slate-600 shrink-0">
                     {processingTimeMs} ms
                   </span>
@@ -674,7 +674,7 @@ const UploadPage = () => {
                             ε: 8/255
                           </span>
                           <span className="px-2 py-0.5 rounded bg-purple-100 border border-purple-200">
-                            α: 0.0045
+                            α: {metrics.alpha_step ?? 0.0045}
                           </span>
                           <span className="px-2 py-0.5 rounded bg-purple-100 border border-purple-200">
                             Scale: {metrics.mask_scale ?? 1.15}
@@ -705,7 +705,7 @@ const UploadPage = () => {
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                     <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Global SSIM</div>
                     <div className="font-mono font-bold text-emerald-600">
-                      {metrics.ssim_score?.toFixed(4) || 'N/A'}
+                      {metrics.ssim_score != null ? metrics.ssim_score.toFixed(4) : 'N/A'}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -715,7 +715,9 @@ const UploadPage = () => {
                     <div className="font-mono font-bold text-slate-900">
                       {metrics.face_ssim_score != null
                         ? metrics.face_ssim_score.toFixed(4)
-                        : `${metrics.psnr_score?.toFixed(1) || 'N/A'} dB`}
+                        : metrics.psnr_score != null
+                        ? `${metrics.psnr_score.toFixed(1)} dB`
+                        : 'N/A'}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
