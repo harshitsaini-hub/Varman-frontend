@@ -1,26 +1,30 @@
-# Varman
+# Varman Frontend
 
-## Phase 1: Backend Foundation (Completed)
-We successfully transitioned from the legacy AMOR system to the Varman architecture. Today's work on the Phase 1 backend foundation involved:
-- **Clean Project Structure**: Set up the `app/` directory with a streamlined configuration via `pydantic_settings`.
-- **Database Initialization**: Implemented an async SQLAlchemy 2.0 engine with connection pooling and a startup hook for automatic table creation. Added the `User` and `ProtectedImage` models using UUIDs and fully mapped fields tracking the lifecycle of adversarial processing.
-- **Upload Guards**: Built a strict asynchronous file validation module using PIL verification and memory-safe streaming to handle image uploads securely.
-- **Robustness**: Rewired the FastAPI lifespan hook to gracefully handle missing PostgreSQL connections for easy frontend development without an active DB.
-- **Dependency Cleanup**: Cleared out outdated dependencies (e.g., legacy scrapers) and updated `requirements.txt` to align strictly with the VRAM-safe, asynchronous EoT execution model defined for Varman.
-- **Old AMOR Cleanup**: Removed colliding files from the old `amor-backend` while retaining potentially useful utilities like the `.caffemodel` weights for Phase 3. Leftover `venv` files were cleared to prevent dependency collisions.
+React 19 + Vite web client for the **Varman** facial privacy engine.
 
----
+## Features
 
-# React + Vite (Frontend Template)
+- **Mode & Capability Gating:** Queries `/api/capabilities` at load time, failing closed to **Fast Mode (CPU)** when no server CUDA GPU is present and displaying a 409 explicit-consent fallback dialog if Hard Mode is requested without GPU support.
+- **Zero-Knowledge Asset Vault:** Derives an in-browser AES-256-GCM key via PBKDF2 (600,000 iterations) so protected assets can be encrypted client-side before upload to `/api/images/{id}/vault` and cached locally in IndexedDB for fast gallery rendering.
+- **Inspection Console & Spec Telemetry:** Split-slider, difference heatmap, and noise-lens viewer (`ImageCompare`), plus live backend analytics (`DashboardPage`) and authoritative F5 / Fast Mode documentation (`EngineSpecPage`).
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Local Development
 
-Currently, two official plugins are available:
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Create `.env.local` in `Varman-frontend/`:
 
-## React Compiler
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```env
+VITE_API_URL=http://localhost:8000
+```
 
-## Expanding the ESLint configuration
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Run checks and dev server:
+
+```bash
+npm ci
+npm run lint
+npm run build
+npm run dev
+```
+
+## Production Deployment
+
+Deployed on Vercel (`main` branch). Set `VITE_API_URL` to the backend origin (for example `https://shadowkagenou-varman.hf.space`).
