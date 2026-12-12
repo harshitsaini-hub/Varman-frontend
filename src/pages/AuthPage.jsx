@@ -25,7 +25,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
   const navigate = useNavigate();
   const { user, login, register } = useContext(AuthContext);
   const [mode, setMode] = useState(initialMode); // 'login' | 'register' | 'forgot'
-  const [forgotStep, setForgotStep] = useState(1); // 1: request OTP, 2: verify OTP + new password
+  const [forgotStep, setForgotStep] = useState(1); // 1: request OTP, 2: verify OTP, 3: reset password
 
   // Common inputs
   const [email, setEmail] = useState('');
@@ -77,12 +77,17 @@ const AuthPage = ({ initialMode = 'login' }) => {
     setSuccessBanner('');
     if (targetMode === 'forgot') {
       navigate('/forgot-password', { replace: true });
-    } else if (targetMode === 'register') {
-      setForgotStep(1);
-      navigate('/register', { replace: true });
     } else {
       setForgotStep(1);
-      navigate('/login', { replace: true });
+      setOtp('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setCountdown(0);
+      if (targetMode === 'register') {
+        navigate('/register', { replace: true });
+      } else {
+        navigate('/login', { replace: true });
+      }
     }
   };
 
@@ -135,31 +140,45 @@ const AuthPage = ({ initialMode = 'login' }) => {
     setError('');
     setSuccessBanner('');
 
+    const normalizedEmail = email.trim().toLowerCase();
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    if (!emailRegex.test(email.trim())) {
+    if (!emailRegex.test(normalizedEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
 
+    const isResend = forgotStep === 2;
     setLoading(true);
     try {
       const res = await api.post('/auth/forgot-password/request', {
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
       });
+      setEmail(normalizedEmail);
+      setOtp('');
+      setNewPassword('');
+      setConfirmPassword('');
       setForgotStep(2);
       setCountdown(60);
-      toast.success(res.data?.message || 'Verification code sent to your email.');
+      const msg = res.data?.message || 'Verification code sent to your email.';
+      if (isResend) {
+        setSuccessBanner('A fresh 6-digit verification code has been sent to your email.');
+      }
+      toast.success(msg);
     } catch (err) {
       if (err.response?.status === 404) {
-        setError('No account found with this email.');
+        setError(getErrorMessage(err, 'No account found with this email.'));
       } else if (err.response?.status === 429) {
         setError(getErrorMessage(err, 'Too many requests. Please wait a moment before trying again.'));
       } else if (err.response?.status === 503) {
         const detail = err.response?.data?.detail;
-        if (detail && typeof detail === 'string') {
-          setError(`Service unavailable: ${detail}. In this environment, email delivery is unconfigured.`);
+        if (detail === 'Email service not configured') {
+          setError('Email delivery is not configured in this environment. Please contact the administrator.');
+        } else if (detail === 'Failed to send email') {
+          setError('Unable to deliver the verification email right now. Please double-check your address and try again shortly.');
+        } else if (detail && typeof detail === 'string') {
+          setError(`Service unavailable: ${detail}`);
         } else {
-          setError('Email service is not configured or temporarily unavailable on this deployment.');
+          setError('Email delivery service is temporarily unavailable. Please try again shortly.');
         }
       } else {
         setError(getErrorMessage(err, 'Failed to send verification code. Please try again.'));
@@ -174,7 +193,8 @@ const AuthPage = ({ initialMode = 'login' }) => {
     setError('');
     setSuccessBanner('');
 
-    if (!/^\d{6}$/.test(otp.trim())) {
+    const cleanOtp = otp.trim();
+    if (!/^\d{6}$/.test(cleanOtp)) {
       setError('Please enter the 6-digit verification code.');
       return;
     }
@@ -183,12 +203,16 @@ const AuthPage = ({ initialMode = 'login' }) => {
     try {
       const res = await api.post('/auth/forgot-password/verify-otp', {
         email: email.trim().toLowerCase(),
-        otp: otp.trim(),
+        otp: cleanOtp,
       });
       setForgotStep(3);
       toast.success(res.data?.message || 'Verification code confirmed. Now choose a new password.');
     } catch (err) {
-      setError(getErrorMessage(err, 'Invalid verification code. Please check your email and try again.'));
+      const errMsg = getErrorMessage(err, 'Invalid verification code. Please check your email and try again.');
+      setError(errMsg);
+      if (/expired|invalidated|too many failed/i.test(errMsg)) {
+        setOtp('');
+      }
     } finally {
       setLoading(false);
     }
@@ -199,13 +223,15 @@ const AuthPage = ({ initialMode = 'login' }) => {
     setError('');
     setSuccessBanner('');
 
-    if (!/^\d{6}$/.test(otp.trim())) {
+    const cleanOtp = otp.trim();
+    if (!/^\d{6}$/.test(cleanOtp)) {
       setError('Please enter the 6-digit verification code.');
+      setForgotStep(2);
       return;
     }
 
-    if (newPassword.length < 8) {
-      setError('New password must be at least 8 characters long.');
+    if (newPassword.length < 8 || newPassword.length > 72) {
+      setError('New password must be between 8 and 72 characters long.');
       return;
     }
 
@@ -218,7 +244,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
     try {
       const res = await api.post('/auth/forgot-password/reset', {
         email: email.trim().toLowerCase(),
-        otp: otp.trim(),
+        otp: cleanOtp,
         new_password: newPassword,
       });
 
@@ -227,6 +253,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
       setNewPassword('');
       setConfirmPassword('');
       setPassword('');
+      setCountdown(0);
       setForgotStep(1);
       setMode('login');
       navigate('/login', { replace: true });
@@ -235,7 +262,12 @@ const AuthPage = ({ initialMode = 'login' }) => {
       setSuccessBanner(msg);
       toast.success(msg);
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to reset password. Please check your verification code.'));
+      const errMsg = getErrorMessage(err, 'Failed to reset password. Please check your verification code.');
+      setError(errMsg);
+      if (/expired|invalidated|invalid password reset code|too many failed|request a new/i.test(errMsg)) {
+        setOtp('');
+        setForgotStep(2);
+      }
     } finally {
       setLoading(false);
     }
@@ -291,6 +323,30 @@ const AuthPage = ({ initialMode = 'login' }) => {
             {mode === 'forgot' && forgotStep === 2 && 'Enter verification code to confirm your identity'}
             {mode === 'forgot' && forgotStep === 3 && 'Choose a new password for your account'}
           </p>
+
+          {/* 3-Step Indicator for Account Recovery */}
+          {mode === 'forgot' && (
+            <div className="w-full grid grid-cols-3 gap-1.5 mb-5 text-[11px] font-bold">
+              {[
+                { step: 1, label: '1. Request Code' },
+                { step: 2, label: '2. Verify Email' },
+                { step: 3, label: '3. New Password' },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className={`py-1.5 px-2 rounded-lg text-center border transition-colors ${
+                    forgotStep === item.step
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : forgotStep > item.step
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-slate-50 text-slate-400 border-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Visible Mode Switcher Tabs for Sign In / Create Account */}
           {mode !== 'forgot' && (
@@ -501,7 +557,12 @@ const AuthPage = ({ initialMode = 'login' }) => {
                 <span className="truncate">Code sent to: <strong className="text-slate-700">{email}</strong></span>
                 <button
                   type="button"
-                  onClick={() => setForgotStep(1)}
+                  onClick={() => {
+                    setError('');
+                    setSuccessBanner('');
+                    setOtp('');
+                    setForgotStep(1);
+                  }}
                   className="text-emerald-600 hover:text-emerald-700 font-bold underline shrink-0 ml-2 cursor-pointer"
                 >
                   Change
@@ -533,6 +594,7 @@ const AuthPage = ({ initialMode = 'login' }) => {
                   <input
                     type="text"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
                     pattern="[0-9]*"
                     maxLength={6}
                     id="otp"
@@ -545,6 +607,9 @@ const AuthPage = ({ initialMode = 'login' }) => {
                   />
                   <KeyRound className="w-4 h-4 text-slate-400 absolute right-3 top-3.5" />
                 </div>
+                <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                  Expires in 10 minutes (up to 5 attempts). Check your spam folder if it does not arrive within a minute.
+                </p>
               </div>
 
               <button
