@@ -3,7 +3,17 @@ import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
 import HeroDemoCard from '../components/HeroDemoCard';
-import { Shield, ArrowRight, CheckCircle2 } from 'lucide-react';
+import {
+  Shield,
+  ArrowRight,
+  CheckCircle2,
+  Lock,
+  Cpu,
+  Sparkles,
+  Trash2,
+  Server,
+  FileText,
+} from 'lucide-react';
 
 const LandingPage = () => {
   const { user } = useContext(AuthContext);
@@ -93,6 +103,118 @@ const LandingPage = () => {
           </div>
         </section>
 
+        {/* ── PROTECTION MODES: FAST CPU vs HARD F5 GPU ──────────────────── */}
+        <section id="modes" className="max-w-7xl mx-auto px-6 md:px-12 pb-16">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+            <div>
+              <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
+                Two Execution Engines
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                Fast Mode (CPU Live) vs. Hard Mode (F5 · GPU)
+              </h2>
+            </div>
+            <Link
+              to="/spec"
+              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1.5"
+            >
+              View 150-Pair LFW Benchmarks <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Fast Mode Card */}
+            <div className="bg-white border border-slate-200 rounded-3xl p-7 shadow-sm flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-800 text-xs font-bold">
+                    <Cpu className="w-3.5 h-3.5 text-slate-700" />
+                    Fast Mode · CPU ONNX Default
+                  </span>
+                  <span className="font-mono text-xs font-bold text-slate-700">700–1,321 ms</span>
+                </div>
+
+                <div>
+                  <h3 className="text-xl font-extrabold text-slate-900">
+                    Sub-Second Visual &amp; Landmark Friction
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed mt-1.5">
+                    Runs on standard CPU-only cloud hosts using OpenCV YuNet 5-point landmarks, Gaussian soft-masked micro-warps, and Y-channel 8×8 mid-frequency DCT perturbations across <strong>Light</strong>, <strong>Balanced</strong>, and <strong>Aggressive</strong> presets.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 text-center">
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Light SSIM</div>
+                    <div className="text-sm font-extrabold font-mono text-slate-900">0.978</div>
+                    <div className="text-[10px] text-slate-500">41.28 dB</div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Balanced</div>
+                    <div className="text-sm font-extrabold font-mono text-slate-900">0.950</div>
+                    <div className="text-[10px] text-slate-500">38.05 dB</div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Aggressive</div>
+                    <div className="text-sm font-extrabold font-mono text-slate-900">0.935</div>
+                    <div className="text-[10px] text-slate-500">37.02 dB</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between gap-2">
+                <span>Live on CPU Hugging Face Space</span>
+                <span className="font-semibold text-amber-700">Visual heuristic (not LFW-benchmarked)</span>
+              </div>
+            </div>
+
+            {/* Hard Mode F5 Card */}
+            <div className="bg-slate-900 text-white border border-slate-800 rounded-3xl p-7 shadow-lg flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                    Hard Mode (F5) · CUDA GPU
+                  </span>
+                  <span className="font-mono text-xs font-bold text-emerald-300">2.11 s / pair</span>
+                </div>
+
+                <div>
+                  <h3 className="text-xl font-extrabold text-white">
+                    Paste-Aware 25-Step EOT-PGD + DiffJPEG
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed mt-1.5">
+                    Optimizes luminance perturbations inside a 1.15× feathered elliptical crop (<code>ε = 8/255</code>) against dual surrogates (ArcFace + FaceNet) with differentiable JPEG simulation (<code>Q∈[50, 95]</code>) and random re-alignment jitter.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 text-center">
+                  <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+                    <div className="text-[10px] font-mono text-slate-400 uppercase font-semibold">4-Model Mean</div>
+                    <div className="text-sm font-extrabold font-mono text-emerald-400">43.97%</div>
+                    <div className="text-[10px] text-slate-400">LFW Q50 Flip</div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+                    <div className="text-[10px] font-mono text-slate-400 uppercase font-semibold">Held-Out Mean</div>
+                    <div className="text-sm font-extrabold font-mono text-emerald-400">37.47%</div>
+                    <div className="text-[10px] text-slate-400">Unseen Models</div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+                    <div className="text-[10px] font-mono text-slate-400 uppercase font-semibold">LFW SSIM</div>
+                    <div className="text-sm font-extrabold font-mono text-white">0.9733</div>
+                    <div className="text-[10px] text-slate-400">Face: 0.9010</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between gap-2">
+                <span>Fail-closed HTTP 409 consent on CPU hosts</span>
+                <span className="font-semibold text-emerald-400">150 LFW Pairs · 1% FAR</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ── ARCHITECTURE & PIPELINE (Full-Width Grid) ──────────────────── */}
         <section id="architecture" className="bg-white border-y border-slate-200 py-16">
           <div className="max-w-7xl mx-auto px-6 md:px-12">
@@ -178,6 +300,73 @@ const LandingPage = () => {
           </div>
         </section>
 
+        {/* ── ZERO-RETENTION PRIVACY & VAULT SECURITY ────────────────────── */}
+        <section id="privacy" className="max-w-7xl mx-auto px-6 md:px-12 pt-16">
+          <div className="bg-white border border-slate-200 rounded-3xl p-8 md:p-12 shadow-sm">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+              <div className="max-w-2xl">
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
+                  Privacy &amp; Zero-Retention Design
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 mb-2">
+                  Built to Protect Faces Without Storing Raw Photos
+                </h2>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Uploaded portraits are scrubbed from server storage right after processing and sealed locally inside your browser-encrypted vault.
+                </p>
+              </div>
+              <Link
+                to="/spec#privacy"
+                className="text-xs font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1.5 shrink-0"
+              >
+                <FileText className="w-3.5 h-3.5" /> Full Privacy Spec <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-2.5">
+                <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
+                  <Trash2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  Raw Upload Unlinked
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Your original image is deleted from disk on completion, error, timeout, or cancellation (<code>os.remove</code> + DB path clear).
+                </p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-2.5">
+                <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
+                  <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
+                  AES-256-GCM Vault
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Your browser derives an encryption key via PBKDF2 (600,000 SHA-256 rounds) + per-user salt and uploads only sealed ciphertext.
+                </p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-2.5">
+                <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
+                  <Shield className="w-4 h-4 text-emerald-600 shrink-0" />
+                  Strict Scoping &amp; Bounds
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Validates JPEG/PNG/WebP headers up to 15 MB and 4,096 px, and isolates assets per user UUID with JWT Bearer auth.
+                </p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-2.5">
+                <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
+                  <Server className="w-4 h-4 text-emerald-600 shrink-0" />
+                  Bounded Queue &amp; Purge
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Enforces 1 running + 5 queued jobs (clean <code>HTTP 429</code> backpressure), cooperative cancellation, and one-click vault wipe.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ── COMPARISON MATRIX SECTION ───────────────────────────────────── */}
         <section className="max-w-7xl mx-auto px-6 md:px-12 py-16">
           <div className="bg-white border border-slate-200 rounded-3xl p-8 md:p-12 shadow-sm">
@@ -186,19 +375,19 @@ const LandingPage = () => {
                 Honest Reality Check
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 mb-3">
-                Why Pixel Noise Fails & Why Varman Works
+                Why Naive Pixel Noise Fails &amp; How Each Varman Tier Compares
               </h2>
               <p className="text-slate-600 text-sm font-normal">
-                Most anti-AI tools use pixel-level noise ($L_\infty$) that Instagram and WhatsApp strip away instantly. Here is how Varman differs:
+                Unoptimized spatial pixel noise strips away under social media JPEG re-encoding. Compare legacy approaches against Varman&apos;s CPU and GPU engines:
               </p>
             </div>
 
-            {/* Matrix Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* 3-Column Comparison Matrix Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Legacy Pixel Noise */}
               <div className="p-6 rounded-2xl bg-red-50/50 border border-red-200/80 flex flex-col gap-4">
                 <div className="flex items-center justify-between border-b border-red-200/60 pb-3">
-                  <span className="font-bold text-red-900 text-sm">Traditional Adversarial Noise</span>
+                  <span className="font-bold text-red-900 text-sm">Naive Pixel L∞ Noise</span>
                   <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-red-100 text-red-800">
                     Fragile
                   </span>
@@ -207,40 +396,65 @@ const LandingPage = () => {
                 <ul className="flex flex-col gap-3 text-xs text-slate-700 font-medium">
                   <li className="flex items-start gap-2">
                     <span className="text-red-600 font-bold text-sm">✕</span>
-                    <span>Wiped out instantly by JPEG compression on social media platforms.</span>
+                    <span>High-frequency pixel speckles degrade sharply under JPEG Q75–Q50 compression.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-red-600 font-bold text-sm">✕</span>
-                    <span>Requires heavy multi-gigabyte PyTorch/CUDA GPU environments.</span>
+                    <span>Lacks realign-aware EOT transforms, breaking when detectors crop or rescale.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-red-600 font-bold text-sm">✕</span>
-                    <span>8+ seconds latency per image execution.</span>
+                    <span>No SSIM visual guardrail or zero-retention vault lifecycle.</span>
                   </li>
                 </ul>
               </div>
 
-              {/* Varman Y-DCT + Landmark Warp */}
-              <div className="p-6 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 flex flex-col gap-4">
-                <div className="flex items-center justify-between border-b border-emerald-200/60 pb-3">
-                  <span className="font-bold text-emerald-950 text-sm">Varman Y-DCT & Landmark Disruption</span>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                    Resilient
+              {/* Varman Fast Mode */}
+              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-4">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                  <span className="font-bold text-slate-900 text-sm">Varman Fast Mode (CPU)</span>
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-slate-200 text-slate-800">
+                    &lt; 1s Live
                   </span>
                 </div>
 
                 <ul className="flex flex-col gap-3 text-xs text-slate-700 font-medium">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Luminance DCT perturbations <span className="text-emerald-600 font-bold">survive JPEG Q95–Q60 compression</span> (Y-NPR 93–137%).</span>
+                    <span>Runs on pure CPU ONNX (700–1,321 ms) with zero CUDA GPU required.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Pure <span className="text-emerald-600 font-bold">CPU execution</span> via ONNX Runtime without GPU dependencies.</span>
+                    <span>Targets Y-channel 8×8 DCT bands + adaptive SSIM ≥ 0.90 guardrail.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <span>Measured for SSIM/PSNR/Y-energy only; not benchmarked for LFW evasion.</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Varman Hard Mode F5 */}
+              <div className="p-6 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 flex flex-col gap-4">
+                <div className="flex items-center justify-between border-b border-emerald-200/60 pb-3">
+                  <span className="font-bold text-emerald-950 text-sm">Varman Hard Mode (F5)</span>
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                    LFW Verified
+                  </span>
+                </div>
+
+                <ul className="flex flex-col gap-3 text-xs text-slate-700 font-medium">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>Tested across 150 LFW pairs under real JPEG Q50 compression at 1% FAR.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Sub-second execution with enforced <span className="text-emerald-600 font-bold">SSIM ≥ 0.90 guardrail</span>.</span>
+                    <span>Achieves <strong className="text-emerald-700">43.97%</strong> 4-model mean flip (37.47% unseen transfer) at 0.9733 whole SSIM.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>Uses 25-step DiffJPEG EOT + inverse paste inside a 1.15× feathered mask (2.11s CUDA).</span>
                   </li>
                 </ul>
               </div>
@@ -254,27 +468,45 @@ const LandingPage = () => {
             <div className="max-w-2xl">
               <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Practical AI Defense</span>
               <h2 className="text-2xl sm:text-3xl font-extrabold mt-2 mb-4 text-white">
-                "We don't promise <span className="text-emerald-400 font-extrabold">magic</span>. We build <span className="text-emerald-400 font-extrabold">friction</span>."
+                &ldquo;We don&apos;t promise <span className="text-emerald-400 font-extrabold">magic</span>. We build <span className="text-emerald-400 font-extrabold">friction</span>.&rdquo;
               </h2>
               <p className="text-slate-300 text-sm leading-relaxed">
-                Security is about raising the effort required to breach a target. By making your photos mathematically noisy for AI models, scrapers incur higher failure rates and alignment errors.
+                Security is about raising the effort required to breach a target. Every metric we publish includes real JPEG degradation, 1% FAR calibration, and honest failure boundaries.
               </p>
             </div>
-            <button
-              onClick={handleCTA}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-7 py-4 rounded-xl transition-all shadow-lg hover:shadow-emerald-600/20 text-sm whitespace-nowrap"
-            >
-              Protect an Image Now
-            </button>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                to="/spec"
+                className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-5 py-4 rounded-xl transition-all text-sm whitespace-nowrap border border-slate-700"
+              >
+                Read Spec &amp; Metrics
+              </Link>
+              <button
+                onClick={handleCTA}
+                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-7 py-4 rounded-xl transition-all shadow-lg hover:shadow-emerald-600/20 text-sm whitespace-nowrap cursor-pointer"
+              >
+                Protect an Image Now
+              </button>
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Minimal Footer */}
-      <footer className="bg-white border-t border-slate-200 py-8 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>VARMAN · Practical Anti-Scraping Image Protection</div>
-          <div>CPU ONNX Engine · Open Source Architecture</div>
+      {/* Footer with Direct Navigation Links */}
+      <footer className="bg-white border-t border-slate-200 py-8 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+            <span className="font-bold text-slate-800">VARMAN v4.0</span>
+            <span>Practical Anti-Scraping Protection · CPU ONNX &amp; Paste-Aware F5</span>
+          </div>
+          <nav className="flex flex-wrap items-center justify-center gap-5 font-semibold text-slate-600">
+            <a href="#modes" className="hover:text-emerald-700 transition-colors">Engines</a>
+            <a href="#architecture" className="hover:text-emerald-700 transition-colors">Pipeline</a>
+            <Link to="/spec" className="hover:text-emerald-700 transition-colors">Engine Spec</Link>
+            <Link to="/spec#privacy" className="hover:text-emerald-700 transition-colors">Privacy Spec</Link>
+            <Link to="/login" className="hover:text-emerald-700 transition-colors">Sign In</Link>
+            <Link to="/forgot-password" className="hover:text-emerald-700 transition-colors">Account Recovery</Link>
+          </nav>
         </div>
       </footer>
     </div>
