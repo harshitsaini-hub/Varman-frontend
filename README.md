@@ -22,13 +22,13 @@ The Varman web client provides a fast, transparent interface for protecting port
 
 | Route | Component | Purpose |
 | :--- | :--- | :--- |
-| `/` | `LandingPage` | Overview, interactive engine simulator (`HeroDemoCard`), and direct front-page account creation (`#create-account`) |
+| `/` | `LandingPage` | Overview, dual-engine interactive simulator (`HeroDemoCard` with Fast + `F5 · GPU`, X-Ray Lens), Fast vs. `F5` mode cards (`#modes`), zero-retention privacy summary (`#privacy`), 3-tier comparison matrix, direct account creation (`#create-account`), and footer links |
 | `/login`, `/register`, `/signup` | `AuthPage` | Sign In / Create Account tabs, `"Remember this Device"` storage toggle, normalized email submission |
-| `/forgot-password` | `AuthPage` | 3-step OTP recovery (`request` → `verify-otp` → `reset`) with client-side vault key warning |
-| `/spec` | `EngineSpecPage` | Verified 150-pair LFW Hard Mode (`F5`) benchmarks, Phase 2 CPU telemetry, test/concurrency stats, honest limitations, and `#privacy` lifecycle |
-| `/dashboard` | `DashboardPage` | Protected summary metrics, storage savings, and recent protection jobs |
-| `/upload` | `UploadPage` | Drag-and-drop upload, Fast/Hard capability gating, cooperative cancellation, AES-256-GCM vault sealing, and `ImageCompare` inspector |
-| `/gallery` | `GalleryPage` | Encrypted Asset Vault (`SecureImage` + IndexedDB cache), search/filter/sort, single & bulk delete |
+| `/forgot-password` | `AuthPage` | Hardened 3-step OTP recovery (`request` → `verify-otp` → `reset`) with single active code lifecycle, 3-step progress indicator, accurate 503 diagnostics, and client-side vault key warning |
+| `/spec` | `EngineSpecPage` | Verified 150-pair LFW Hard Mode (`F5`) benchmarks, Phase 2 CPU telemetry, 85 passing backend tests (+77 passed, 1 skipped on HF Deploy), honest limitations, and `#privacy` lifecycle |
+| `/dashboard` | `DashboardPage` | Protected summary metrics (with honest visual-heuristic framing and real job status badges), storage savings, and recent protection jobs |
+| `/upload` | `UploadPage` | Drag-and-drop upload (`15 MB`, `4,096 px`), honest Fast/Hard protection tradeoffs, `HTTP 409` fallback consent modal, cooperative cancellation, AES-256-GCM vault sealing status, and `ImageCompare` inspector |
+| `/gallery` | `GalleryPage` | Encrypted Asset Vault (`SecureImage` + IndexedDB cache), seal-status badges (`AES-256-GCM` vs `Unsealed`), search/filter/sort, single & bulk delete |
 
 ---
 

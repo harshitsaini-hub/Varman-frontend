@@ -1,7 +1,7 @@
 import React, { useContext, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { Shield, Menu, X, Search, LayoutDashboard, Folder, LogOut } from 'lucide-react';
+import { Shield, Menu, X, Search, LayoutDashboard, Folder, FileText, LogOut } from 'lucide-react';
 
 const Navbar = () => {
   const { user, logout } = useContext(AuthContext);
@@ -84,6 +84,9 @@ const Navbar = () => {
             </>
           ) : (
             <div className="flex items-center gap-3">
+              <Link to="/spec" className="hidden sm:inline-block text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-2">
+                Engine Spec
+              </Link>
               <Link to="/login" className="text-xs font-semibold text-slate-700 hover:text-slate-900 px-3 py-2">
                 Sign In
               </Link>
@@ -123,6 +126,15 @@ const Navbar = () => {
           >
             <Folder className="w-4 h-4 text-slate-500" />
             Asset Vault
+          </Link>
+
+          <Link
+            to="/spec"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100"
+          >
+            <FileText className="w-4 h-4 text-slate-500" />
+            Engine &amp; Privacy Spec
           </Link>
 
           <div className="border-t border-slate-100 pt-2">

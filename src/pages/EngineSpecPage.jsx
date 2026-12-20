@@ -91,9 +91,9 @@ const EngineSpecPage = () => {
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Automated Suite &amp; Privacy</span>
-                <div className="text-3xl font-extrabold text-slate-900 mt-2 mb-1">82 Tests Passing</div>
+                <div className="text-3xl font-extrabold text-slate-900 mt-2 mb-1">85 Tests Passing</div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Verified auth/OTP hardening, 1–100 concurrent client queue gating, 409 GPU consent enforcement, 4096 px bounds, original-upload deletion, and repo secret hygiene (+18 HF Deploy checks).
+                  Verified auth/OTP hardening (single active code, strict 6-digit validation, async mailer), 1–100 concurrent client queue gating, 409 GPU consent enforcement, 4096 px bounds, original-upload deletion, and repo secret hygiene (77 passed, 1 skipped on HF Deploy where <code>benchmarks</code> is excluded).
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] font-semibold text-emerald-700">
@@ -519,7 +519,7 @@ const EngineSpecPage = () => {
                   <h3 className="font-bold text-slate-900 text-base">Adaptive Quality Guardrail Loop</h3>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Measures <span className="text-emerald-600 font-semibold">Global SSIM</span> and <span className="text-emerald-600 font-semibold">1.2× Expanded Face SSIM</span>. If quality falls below preset target (Light: 0.95, Balanced: 0.92, Aggressive: 0.90), attenuation is stepped down (<code>factor *= 0.85</code>) and candidate is re-generated from original.
+                  Measures <span className="text-emerald-600 font-semibold">Global SSIM</span> and <span className="text-emerald-600 font-semibold">1.2× Expanded Face SSIM</span>. If quality falls below runtime preset targets (Light: 0.95, Balanced: 0.90, Aggressive: 0.85), attenuation is stepped down (<code>factor *= 0.85</code>) and candidate is re-generated from original.
                 </p>
                 <div className="text-[11px] font-bold text-emerald-600 pt-2 border-t border-slate-200">
                   ✓ Re-generates Candidates · Never Swallows Distortion

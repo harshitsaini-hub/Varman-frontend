@@ -324,10 +324,10 @@ const UploadPage = () => {
           Varman 4.0 Protection Suite
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-          Protect Portrait Against AI Deepfakes
+          Protect a Portrait Photo
         </h1>
         <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-          Apply adversarial frequency perturbation and landmark disruption to protect personal portraits against automated scraping and facial recognition models.
+          Apply frequency perturbation and landmark disruption to add computational friction against automated face scraping and recognition models.
         </p>
       </div>
 
@@ -385,7 +385,7 @@ const UploadPage = () => {
                 </div>
                 <div className="font-bold text-slate-900 text-base">Drop your portrait here</div>
                 <p className="text-xs text-slate-500 max-w-xs">
-                  Supports JPEG, PNG, WebP up to 15MB. Clear front-facing portrait recommended.
+                  JPEG, PNG, or WebP up to 15 MB (max 4,096 px / 16.7 MP). Front-facing portraits recommended (&gt;45° yaw reduces landmark accuracy).
                 </p>
               </div>
             )}
@@ -471,7 +471,7 @@ const UploadPage = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Lightweight spatial-frequency perturbation. Universally supported across all host environments.
+                  YuNet micro-warp + Y-DCT visual heuristic (700–1,321 ms). Not LFW-benchmarked for biometric evasion.
                 </p>
               </button>
 
@@ -506,8 +506,8 @@ const UploadPage = () => {
                 </div>
                 <p className={`text-[11px] leading-relaxed ${!gpuAvailable ? 'text-slate-400' : 'text-slate-500'}`}>
                   {gpuAvailable
-                    ? 'Authoritative paste-aware EOT-PGD dual-surrogate perturbation targeting ArcFace & FaceNet. Requires backend GPU acceleration.'
-                    : 'Hard Mode requires backend CUDA GPU acceleration. Host server is currently CPU-only. Fast Mode is available.'}
+                    ? 'Paste-aware 25-step EOT-PGD (ArcFace + FaceNet, DiffJPEG Q50–95). LFW Q50: 43.97% mean flip (37.47% held-out).'
+                    : 'Hard Mode (F5) requires backend CUDA GPU acceleration. Host server is currently CPU-only; Fast Mode is available.'}
                 </p>
               </button>
             </div>
@@ -543,7 +543,7 @@ const UploadPage = () => {
               </div>
             ) : (
               <div className="p-3 bg-purple-50 rounded-2xl border border-purple-200 text-xs text-purple-900">
-                <strong>Preset F5 (Coverage Frontier):</strong> ε = 8/255, 25 EOT steps, dynamic 1.15x elliptical mask (48×57), dual ArcFace/FaceNet surrogates with straight-through rounding.
+                <strong>Preset F5 (Coverage Frontier):</strong> ε = 8/255, 25 EOT steps, DiffJPEG Q∈[50,95], 1.15× elliptical mask (48×57), dual ArcFace/FaceNet surrogates. Benchmarked on 150 LFW pairs at Q50 / 1% FAR (0.9733 whole SSIM, 0.9010 face SSIM; subtle grain may be visible at 100% zoom).
               </div>
             )}
 
@@ -551,13 +551,13 @@ const UploadPage = () => {
             {mode === 'fast' && (
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5">
                 {presetName === 'Light' && (
-                  <p><strong>Light (Quality Mode):</strong> SSIM Target ≥ 0.95. Sub-pixel landmark warp (0.5% face width). Maximum visual fidelity for clean portraits.</p>
+                  <p><strong>Light (Quality Mode):</strong> Target SSIM ≥ 0.95 · 0.5% face-width warp (Phase 2 avg: 0.978 SSIM, 41.28 dB, 700 ms). Visual heuristic — not LFW-benchmarked.</p>
                 )}
                 {presetName === 'Balanced' && (
-                  <p><strong>Balanced Preset:</strong> SSIM Target ≥ 0.90. Standard landmark warp (1.5% face width). Optimal balance of visual quality and disruption.</p>
+                  <p><strong>Balanced Preset:</strong> Target SSIM ≥ 0.90 · 1.5% face-width warp (Phase 2 avg: 0.950 SSIM, 38.05 dB, 934 ms). Visual heuristic — not LFW-benchmarked.</p>
                 )}
                 {presetName === 'Aggressive' && (
-                  <p><strong>Aggressive Preset:</strong> SSIM Target 0.85–0.90. High-intensity perturbation (2.5% face width warp & DCT shift).</p>
+                  <p><strong>Aggressive Preset:</strong> Target SSIM 0.85–0.90 · 2.5% face-width warp (Phase 2 avg: 0.935 SSIM, 37.02 dB, 1,321 ms). Visual heuristic — not LFW-benchmarked.</p>
                 )}
               </div>
             )}
@@ -622,9 +622,13 @@ const UploadPage = () => {
                   <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Protection Complete
                   </span>
-                  {vaultSealed && (
+                  {vaultSealed ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
-                      <Lock className="w-3 h-3" /> Original Purged · Vault Sealed
+                      <Lock className="w-3 h-3" /> Original Purged · AES-256-GCM Sealed
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                      Original Purged · Unsealed
                     </span>
                   )}
                 </div>
@@ -795,9 +799,9 @@ const UploadPage = () => {
             </div>
 
             <p id="fallback-modal-desc" className="text-xs text-slate-600 leading-relaxed">
-              Hard Mode utilizes iterative EOT-PGD optimization across dual surrogate neural networks, which strictly requires backend CUDA GPU acceleration.
+              Hard Mode (F5) uses 25-step paste-aware EOT-PGD across dual surrogate neural networks (benchmarked at 43.97% mean LFW Q50 flip), which strictly requires backend CUDA GPU acceleration.
               <br /><br />
-              The backend host is currently operating in <strong>CPU-only</strong> mode. Would you like to grant explicit consent to proceed with <strong>Fast Mode (CPU)</strong> instead?
+              The backend host is currently <strong>CPU-only</strong>. Fast Mode (CPU) applies a sub-second visual heuristic (YuNet warp + Y-DCT) that has <strong>not</strong> been LFW-benchmarked for biometric evasion. Consent to proceed with Fast Mode?
             </p>
 
             <div className="flex items-center gap-3 pt-2">

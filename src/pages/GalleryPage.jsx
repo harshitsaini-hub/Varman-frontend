@@ -207,7 +207,10 @@ const GalleryPage = () => {
             Asset Vault
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Encrypted repository of your protected biometric photos and media assets.
+            Your AES-256-GCM client-encrypted vault of protected images. Decryption keys stay in your browser.{' '}
+            <Link to="/spec#privacy" className="text-emerald-700 font-semibold hover:underline">
+              Privacy lifecycle →
+            </Link>
           </p>
         </div>
 
@@ -229,7 +232,7 @@ const GalleryPage = () => {
           </div>
           <h3 className="text-base font-bold text-slate-900">Gallery Vault Empty</h3>
           <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
-            No secured assets found. Upload a photo to apply YuNet landmark disruption and store it here.
+            No protected assets yet. Upload a photo to run Fast Mode (CPU) or Hard Mode (F5 · GPU); raw originals are deleted right after processing.
           </p>
           <Link
             to="/upload"
@@ -375,9 +378,16 @@ const GalleryPage = () => {
                       <h4 className="font-bold text-slate-900 truncate" title={img.original_filename}>
                         {img.original_filename}
                       </h4>
-                      <div className="flex items-center gap-2 mt-2 text-[11px]">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[11px]">
                         <span className="bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded-md">
                           {img.preset_name || '—'}
+                        </span>
+                        <span className={`font-bold px-2 py-0.5 rounded-md text-[10px] ${
+                          img.vault_sealed
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                        }`}>
+                          {img.vault_sealed ? 'AES-256-GCM' : 'Unsealed'}
                         </span>
                         <span className="font-mono text-emerald-600 font-bold">
                           SSIM {img.ssim_score != null ? img.ssim_score.toFixed(4) : '—'}
@@ -425,7 +435,7 @@ const GalleryPage = () => {
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100 font-medium">
-              Are you sure you want to permanently delete <strong className="text-slate-900">{deleteModal.targetFilename}</strong> from your encrypted storage vault?
+              Are you sure you want to permanently delete <strong className="text-slate-900">{deleteModal.targetFilename}</strong> from server storage and your local browser vault cache?
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-2">

@@ -99,7 +99,7 @@ const DashboardPage = () => {
               </div>
               <div>
                 <h3 className="text-lg font-extrabold tracking-tight">Getting Started in 3 Simple Steps</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Shield your face against AI scrapers, facial recognition models, and theft.</p>
+                <p className="text-xs text-slate-400 mt-0.5">Add practical computational friction against automated face scraping and recognition pipelines.</p>
               </div>
             </div>
             <button
@@ -131,9 +131,9 @@ const DashboardPage = () => {
                 <span className="text-xs font-bold text-white">Apply YuNet Disruption</span>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Select Light, Balanced, or Aggressive preset to warp facial keypoints safely.
+                Choose Fast Mode (CPU: Light, Balanced, Aggressive) for sub-second visual heuristics, or Hard Mode (F5 · GPU) when available.
               </p>
-              <span className="text-xs font-mono text-emerald-400 font-semibold">SSIM Guardrail Target ≥ 0.90</span>
+              <span className="text-xs font-mono text-emerald-400 font-semibold">Fast Mode SSIM Target ≥ 0.90</span>
             </div>
 
             <div className="bg-slate-800/90 border border-slate-700/80 p-5 rounded-2xl flex flex-col justify-between gap-4">
@@ -142,7 +142,7 @@ const DashboardPage = () => {
                 <span className="text-xs font-bold text-white">Download & Share Safely</span>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Store protected photos in your client vault and use them safely on social profiles.
+                Seal protected photos inside your browser-encrypted AES-256-GCM vault before downloading and sharing.
               </p>
               <Link to="/gallery" className="mt-1 text-xs font-bold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1.5">
                 Open Asset Vault <ArrowRight className="w-3.5 h-3.5" />
@@ -183,7 +183,7 @@ const DashboardPage = () => {
             {loading ? '...' : stats?.avg_ssim != null ? stats.avg_ssim.toFixed(4) : '—'}
           </div>
           <div className="flex items-center gap-1 mt-2 text-xs text-slate-500 font-medium">
-            <span>Fast Mode target: SSIM ≥ 0.900</span>
+            <span>Fast Mode target: SSIM ≥ 0.900 · <Link to="/spec" className="text-emerald-700 hover:underline font-semibold">Spec</Link></span>
           </div>
         </div>
 
@@ -278,7 +278,7 @@ const DashboardPage = () => {
               <div>
                 <div className="flex justify-between items-center mb-1.5 font-bold">
                   <span className="text-slate-700 flex items-center gap-1.5">
-                    <Zap className="w-3.5 h-3.5 text-slate-500" /> Y-Luminance DCT Perturbation (Resilience)
+                    <Zap className="w-3.5 h-3.5 text-slate-500" /> Y-DCT Energy Ratio (Y-NPR · Heuristic)
                   </span>
                   <span className="font-mono text-slate-900">
                     {stats?.avg_y_npr != null
@@ -326,9 +326,9 @@ const DashboardPage = () => {
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Evaluated across processed jobs in your account</span>
-            <span className="font-semibold text-slate-600">Live Backend Telemetry</span>
+          <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>Visual/frequency telemetry only — not biometric evasion rates</span>
+            <Link to="/spec" className="font-semibold text-emerald-700 hover:underline">See LFW Q50 Benchmarks</Link>
           </div>
         </div>
 
@@ -362,15 +362,15 @@ const DashboardPage = () => {
 
             <div className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Lock className="w-4 h-4 text-emerald-600" />
+                <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
                 <div>
-                  <div className="text-xs font-bold text-slate-900">AES-256 Client Sealing</div>
-                  <div className="text-[11px] text-slate-500">End-to-End PBKDF2 Derived Key</div>
+                  <div className="text-xs font-bold text-slate-900">AES-256-GCM Client Sealing</div>
+                  <div className="text-[11px] text-slate-500">PBKDF2 (600k SHA-256 rounds) · Key stays in browser</div>
                 </div>
               </div>
-              <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200">
-                Active
-              </span>
+              <Link to="/spec#privacy" className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200 hover:bg-emerald-100 shrink-0">
+                Privacy Spec
+              </Link>
             </div>
           </div>
 
@@ -409,11 +409,19 @@ const DashboardPage = () => {
                 <div className="truncate pr-2">
                   <div className="text-xs font-bold text-slate-900 truncate">{img.original_filename}</div>
                   <div className="text-[10px] font-mono text-slate-500 mt-0.5">
-                    {img.preset_name || '—'} • SSIM {img.ssim_score != null ? img.ssim_score.toFixed(4) : '—'}
+                    {img.preset_name || '—'}{img.actual_mode ? ` (${img.actual_mode})` : ''} • SSIM {img.ssim_score != null ? img.ssim_score.toFixed(4) : '—'}
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
-                  Secured
+                <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border shrink-0 capitalize ${
+                  img.status === 'completed'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : img.status === 'failed'
+                    ? 'bg-red-100 text-red-800 border-red-200'
+                    : img.status === 'cancelled'
+                    ? 'bg-amber-100 text-amber-800 border-amber-200'
+                    : 'bg-slate-200 text-slate-700 border-slate-300'
+                }`}>
+                  {img.status === 'completed' ? (img.vault_sealed ? 'Sealed' : 'Protected') : (img.status || 'Unknown')}
                 </span>
               </div>
             ))}

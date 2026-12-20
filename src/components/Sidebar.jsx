@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorHandler';
 import { AuthContext } from '../context/AuthContext';
 import api from '../api';
-import { Shield, LayoutDashboard, Folder, Power, ChevronDown, Trash2, UserX } from 'lucide-react';
+import { Shield, LayoutDashboard, Folder, FileText, Power, ChevronDown, Trash2, UserX } from 'lucide-react';
 
 const Sidebar = () => {
   const { user, logout } = useContext(AuthContext);
@@ -125,13 +125,18 @@ const Sidebar = () => {
           <Folder className="w-4 h-4" />
           <span>Asset Vault</span>
         </NavLink>
+
+        <NavLink to="/spec" className={getLinkClass}>
+          <FileText className="w-4 h-4" />
+          <span>Engine &amp; Privacy Spec</span>
+        </NavLink>
       </nav>
 
       {/* Footer & Power Button Logout */}
       <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span className="text-[11px] font-mono font-semibold text-slate-500">Varman CPU Engine</span>
+          <span className="text-[11px] font-mono font-semibold text-slate-500">Varman v4.0 Engine</span>
         </div>
 
         <button
