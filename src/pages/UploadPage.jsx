@@ -7,6 +7,7 @@ import ImageCompare from '../components/ImageCompare';
 import { AuthContext } from '../context/AuthContext';
 import { encryptBlob } from '../utils/cryptoVault';
 import { cacheImage } from '../utils/vaultDB';
+import { FAST_PRESETS, FAST_MODE_SUMMARY, F5_BENCHMARK, LIMITS, VAULT_CRYPTO } from '../data/varmanSpec';
 import {
   Shield,
   Upload,
@@ -385,7 +386,7 @@ const UploadPage = () => {
                 </div>
                 <div className="font-bold text-slate-900 text-base">Drop your portrait here</div>
                 <p className="text-xs text-slate-500 max-w-xs">
-                  JPEG, PNG, or WebP up to 15 MB (max 4,096 px / 16.7 MP). Front-facing portraits recommended (&gt;45° yaw reduces landmark accuracy).
+                  {LIMITS.allowedFormatsLabel} up to {LIMITS.maxUploadMb} MB (max {LIMITS.maxDimensionLabel} / {LIMITS.maxMegapixels} MP). Front-facing portraits recommended (&gt;{LIMITS.maxYawDegrees}° yaw reduces landmark accuracy).
                 </p>
               </div>
             )}
@@ -471,7 +472,7 @@ const UploadPage = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  YuNet micro-warp + Y-DCT visual heuristic (700–1,321 ms). Not LFW-benchmarked for biometric evasion.
+                  YuNet micro-warp + Y-DCT visual heuristic ({FAST_MODE_SUMMARY.latencyRangeLabel}). Not LFW-benchmarked for biometric evasion.
                 </p>
               </button>
 
@@ -506,7 +507,7 @@ const UploadPage = () => {
                 </div>
                 <p className={`text-[11px] leading-relaxed ${!gpuAvailable ? 'text-slate-400' : 'text-slate-500'}`}>
                   {gpuAvailable
-                    ? 'Paste-aware 25-step EOT-PGD (ArcFace + FaceNet, DiffJPEG Q50–95). LFW Q50: 43.97% mean flip (37.47% held-out).'
+                    ? `Paste-aware ${F5_BENCHMARK.steps}-step EOT-PGD (ArcFace + FaceNet, DiffJPEG Q50–95). LFW Q50: ${F5_BENCHMARK.meanEvasionLabel} mean flip (${F5_BENCHMARK.heldOutEvasionLabel} held-out).`
                     : 'Hard Mode (F5) requires backend CUDA GPU acceleration. Host server is currently CPU-only; Fast Mode is available.'}
                 </p>
               </button>
@@ -543,7 +544,7 @@ const UploadPage = () => {
               </div>
             ) : (
               <div className="p-3 bg-purple-50 rounded-2xl border border-purple-200 text-xs text-purple-900">
-                <strong>Preset F5 (Coverage Frontier):</strong> ε = 8/255, 25 EOT steps, DiffJPEG Q∈[50,95], 1.15× elliptical mask (48×57), dual ArcFace/FaceNet surrogates. Benchmarked on 150 LFW pairs at Q50 / 1% FAR (0.9733 whole SSIM, 0.9010 face SSIM; subtle grain may be visible at 100% zoom).
+                <strong>Preset F5 (Coverage Frontier):</strong> ε = {F5_BENCHMARK.epsLabel}, {F5_BENCHMARK.steps} EOT steps, DiffJPEG {F5_BENCHMARK.diffJpegRange}, {F5_BENCHMARK.maskScale}× elliptical mask ({F5_BENCHMARK.maskRadiiLabel}), dual ArcFace/FaceNet surrogates. Benchmarked on {F5_BENCHMARK.pairs} LFW pairs at Q{F5_BENCHMARK.jpegQuality} / {F5_BENCHMARK.farPercent} ({F5_BENCHMARK.wholeSsim.toFixed(4)} whole SSIM, {F5_BENCHMARK.faceSsim.toFixed(4)} face SSIM; subtle grain may be visible at 100% zoom).
               </div>
             )}
 
@@ -551,13 +552,13 @@ const UploadPage = () => {
             {mode === 'fast' && (
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5">
                 {presetName === 'Light' && (
-                  <p><strong>Light (Quality Mode):</strong> Target SSIM ≥ 0.95 · 0.5% face-width warp (Phase 2 avg: 0.978 SSIM, 41.28 dB, 700 ms). Visual heuristic — not LFW-benchmarked.</p>
+                  <p><strong>Light (Quality Mode):</strong> Target SSIM ≥ {FAST_PRESETS.Light.targetSsim.toFixed(2)} · {FAST_PRESETS.Light.warpPct}% face-width warp (Phase 2 avg: {FAST_PRESETS.Light.phase2GlobalSsim.toFixed(3)} SSIM, {FAST_PRESETS.Light.phase2Psnr.toFixed(2)} dB, {FAST_PRESETS.Light.phase2LatencyLabel}). {FAST_MODE_SUMMARY.disclaimer}.</p>
                 )}
                 {presetName === 'Balanced' && (
-                  <p><strong>Balanced Preset:</strong> Target SSIM ≥ 0.90 · 1.5% face-width warp (Phase 2 avg: 0.950 SSIM, 38.05 dB, 934 ms). Visual heuristic — not LFW-benchmarked.</p>
+                  <p><strong>Balanced Preset:</strong> Target SSIM ≥ {FAST_PRESETS.Balanced.targetSsim.toFixed(2)} · {FAST_PRESETS.Balanced.warpPct}% face-width warp (Phase 2 avg: {FAST_PRESETS.Balanced.phase2GlobalSsim.toFixed(3)} SSIM, {FAST_PRESETS.Balanced.phase2Psnr.toFixed(2)} dB, {FAST_PRESETS.Balanced.phase2LatencyLabel}). {FAST_MODE_SUMMARY.disclaimer}.</p>
                 )}
                 {presetName === 'Aggressive' && (
-                  <p><strong>Aggressive Preset:</strong> Target SSIM 0.85–0.90 · 2.5% face-width warp (Phase 2 avg: 0.935 SSIM, 37.02 dB, 1,321 ms). Visual heuristic — not LFW-benchmarked.</p>
+                  <p><strong>Aggressive Preset:</strong> Target SSIM {FAST_PRESETS.Aggressive.targetSsim.toFixed(2)}–{FAST_MODE_SUMMARY.minRuntimeTargetSsim.toFixed(2)} · {FAST_PRESETS.Aggressive.warpPct}% face-width warp (Phase 2 avg: {FAST_PRESETS.Aggressive.phase2GlobalSsim.toFixed(3)} SSIM, {FAST_PRESETS.Aggressive.phase2Psnr.toFixed(2)} dB, {FAST_PRESETS.Aggressive.phase2LatencyLabel}). {FAST_MODE_SUMMARY.disclaimer}.</p>
                 )}
               </div>
             )}
@@ -624,7 +625,7 @@ const UploadPage = () => {
                   </span>
                   {vaultSealed ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
-                      <Lock className="w-3 h-3" /> Original Purged · AES-256-GCM Sealed
+                      <Lock className="w-3 h-3" /> Original Purged · {VAULT_CRYPTO.cipher} Sealed
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
@@ -799,7 +800,7 @@ const UploadPage = () => {
             </div>
 
             <p id="fallback-modal-desc" className="text-xs text-slate-600 leading-relaxed">
-              Hard Mode (F5) uses 25-step paste-aware EOT-PGD across dual surrogate neural networks (benchmarked at 43.97% mean LFW Q50 flip), which strictly requires backend CUDA GPU acceleration.
+              Hard Mode (F5) uses {F5_BENCHMARK.steps}-step paste-aware EOT-PGD across dual surrogate neural networks (benchmarked at {F5_BENCHMARK.meanEvasionLabel} mean LFW Q{F5_BENCHMARK.jpegQuality} flip), which strictly requires backend CUDA GPU acceleration.
               <br /><br />
               The backend host is currently <strong>CPU-only</strong>. Fast Mode (CPU) applies a sub-second visual heuristic (YuNet warp + Y-DCT) that has <strong>not</strong> been LFW-benchmarked for biometric evasion. Consent to proceed with Fast Mode?
             </p>

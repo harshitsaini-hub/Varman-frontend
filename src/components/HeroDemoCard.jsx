@@ -1,6 +1,12 @@
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  FAST_PRESET_LIST,
+  F5_BENCHMARK,
+  SIMULATION_STAGES,
+  VARMAN_VERSION,
+} from '../data/varmanSpec';
+import {
   Shield,
   Eye,
   Activity,
@@ -16,40 +22,32 @@ import {
   Info,
 } from 'lucide-react';
 
-// Anchor measurements from Phase 2 CPU pipeline (EngineSpecPage) and 150-Pair LFW Q50 F5 benchmark
-const FAST_ANCHORS = [
-  { level: 30, preset: 'Light', globalSsim: 0.978, faceSsim: 0.967, psnr: 41.28, latencyMs: 700, warpPx: 1.04, warpPct: 0.5, dctStrength: 3.0 },
-  { level: 65, preset: 'Balanced', globalSsim: 0.9502, faceSsim: 0.9326, psnr: 38.05, latencyMs: 934, warpPx: 1.06, warpPct: 1.5, dctStrength: 10.0 },
-  { level: 95, preset: 'Aggressive', globalSsim: 0.9348, faceSsim: 0.9186, psnr: 37.02, latencyMs: 1321, warpPx: 1.03, warpPct: 2.5, dctStrength: 18.0 },
-];
+// Anchor measurements derived from the shared v4.0 spec (src/data/varmanSpec.js)
+const FAST_ANCHORS = FAST_PRESET_LIST.map((p) => ({
+  level: p.simLevel,
+  preset: p.name,
+  globalSsim: p.phase2GlobalSsim,
+  faceSsim: p.phase2FaceSsim,
+  psnr: p.phase2Psnr,
+  latencyMs: p.phase2LatencyMs,
+  warpPx: p.phase2WarpPx,
+  warpPct: p.warpPct,
+  dctStrength: p.dctStrength,
+}));
 
 const F5_PROFILE = {
-  wholeSsim: '0.973',
-  faceSsim: '0.901',
-  meanEvasion: '43.97%',
-  transferEvasion: '37.47%',
-  latency: '2.11 s',
-  models: [
-    { name: 'FaceNet', role: 'Surrogate', rate: 65.73, tau: '0.3754' },
-    { name: 'SFace', role: 'Held-Out', rate: 39.72, tau: '0.2920' },
-    { name: 'ArcFace', role: 'Surrogate', rate: 35.21, tau: '0.1476' },
-    { name: 'MobileFaceNet', role: 'Held-Out', rate: 35.21, tau: '0.1688' },
-  ],
+  wholeSsim: F5_BENCHMARK.wholeSsim.toFixed(3),
+  faceSsim: F5_BENCHMARK.faceSsim.toFixed(3),
+  meanEvasion: F5_BENCHMARK.meanEvasionLabel,
+  transferEvasion: F5_BENCHMARK.heldOutEvasionLabel,
+  latency: F5_BENCHMARK.cudaLatencyLabel,
+  models: [...F5_BENCHMARK.models]
+    .sort((a, b) => b.flipRate - a.flipRate)
+    .map((m) => ({ name: m.name, role: m.role, rate: m.flipRate, tau: m.tau })),
 };
 
-const FAST_PIPELINE_STAGES = [
-  '01 YuNet ONNX Detect',
-  '02 Gaussian Micro-Warp',
-  '03 Y-Channel 8x8 DCT',
-  '04 SSIM Guardrail Pass',
-];
-
-const F5_PIPELINE_STAGES = [
-  '01 YuNet Face Align (112x112)',
-  '02 1.15x Feathered Ellipse Mask',
-  '03 25-Step EOT-PGD + DiffJPEG',
-  '04 Dual-Surrogate Q50 Verified',
-];
+const FAST_PIPELINE_STAGES = SIMULATION_STAGES.fast;
+const F5_PIPELINE_STAGES = SIMULATION_STAGES.hard;
 
 // Canonical YuNet 5-point anchors mapped into SVG viewBox (0..280 x 0..210)
 const KEYPOINTS = [
@@ -307,7 +305,7 @@ const HeroDemoCard = () => {
               : `Fast Mode (${preset}): YuNet + ${fastMetrics.warpPct}% Warp + Y-DCT`}
           </span>
           <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
-            v4.0
+            {VARMAN_VERSION}
           </span>
         </div>
       </div>
@@ -835,7 +833,7 @@ const HeroDemoCard = () => {
 
       {/* Footer Link to Full Benchmarks */}
       <div className="flex items-center justify-between text-[11px] text-slate-500">
-        <span>Illustrative simulator calibrated to v4.0 measurements</span>
+        <span>Illustrative simulator calibrated to {VARMAN_VERSION} measurements</span>
         <Link
           to="/spec"
           className="font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1"

@@ -30,6 +30,8 @@ The Varman web client provides a fast, transparent interface for protecting port
 | `/upload` | `UploadPage` | Drag-and-drop upload (`15 MB`, `4,096 px`), honest Fast/Hard protection tradeoffs, `HTTP 409` fallback consent modal, cooperative cancellation, AES-256-GCM vault sealing status, and `ImageCompare` inspector |
 | `/gallery` | `GalleryPage` | Encrypted Asset Vault (`SecureImage` + IndexedDB cache), seal-status badges (`AES-256-GCM` vs `Unsealed`), search/filter/sort, single & bulk delete |
 
+For the full architecture flow, verified claims registry, simulator calibration, storage keys, API contract, and environment configuration matrix, see [docs/AWCD.md](docs/AWCD.md).
+
 ---
 
 ## Local Development Setup

@@ -2,6 +2,7 @@ import { useEffect, useState, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import { AuthContext } from '../context/AuthContext';
+import { FAST_MODE_SUMMARY, VAULT_CRYPTO } from '../data/varmanSpec';
 import { 
   Shield, 
   CheckCircle2, 
@@ -133,7 +134,7 @@ const DashboardPage = () => {
               <p className="text-xs text-slate-300 leading-relaxed">
                 Choose Fast Mode (CPU: Light, Balanced, Aggressive) for sub-second visual heuristics, or Hard Mode (F5 · GPU) when available.
               </p>
-              <span className="text-xs font-mono text-emerald-400 font-semibold">Fast Mode SSIM Target ≥ 0.90</span>
+              <span className="text-xs font-mono text-emerald-400 font-semibold">Fast Mode SSIM Target ≥ {FAST_MODE_SUMMARY.minRuntimeTargetSsim.toFixed(2)}</span>
             </div>
 
             <div className="bg-slate-800/90 border border-slate-700/80 p-5 rounded-2xl flex flex-col justify-between gap-4">
@@ -142,7 +143,7 @@ const DashboardPage = () => {
                 <span className="text-xs font-bold text-white">Download & Share Safely</span>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Seal protected photos inside your browser-encrypted AES-256-GCM vault before downloading and sharing.
+                Seal protected photos inside your browser-encrypted {VAULT_CRYPTO.cipher} vault before downloading and sharing.
               </p>
               <Link to="/gallery" className="mt-1 text-xs font-bold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1.5">
                 Open Asset Vault <ArrowRight className="w-3.5 h-3.5" />
@@ -183,7 +184,7 @@ const DashboardPage = () => {
             {loading ? '...' : stats?.avg_ssim != null ? stats.avg_ssim.toFixed(4) : '—'}
           </div>
           <div className="flex items-center gap-1 mt-2 text-xs text-slate-500 font-medium">
-            <span>Fast Mode target: SSIM ≥ 0.900 · <Link to="/spec" className="text-emerald-700 hover:underline font-semibold">Spec</Link></span>
+            <span>Fast Mode target: SSIM ≥ {FAST_MODE_SUMMARY.minRuntimeTargetSsim.toFixed(3)} · <Link to="/spec" className="text-emerald-700 hover:underline font-semibold">Spec</Link></span>
           </div>
         </div>
 
@@ -364,8 +365,8 @@ const DashboardPage = () => {
               <div className="flex items-center gap-3">
                 <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
                 <div>
-                  <div className="text-xs font-bold text-slate-900">AES-256-GCM Client Sealing</div>
-                  <div className="text-[11px] text-slate-500">PBKDF2 (600k SHA-256 rounds) · Key stays in browser</div>
+                  <div className="text-xs font-bold text-slate-900">{VAULT_CRYPTO.cipher} Client Sealing</div>
+                  <div className="text-[11px] text-slate-500">{VAULT_CRYPTO.kdf} ({VAULT_CRYPTO.pbkdf2ShortLabel} {VAULT_CRYPTO.hash} rounds) · Key stays in browser</div>
                 </div>
               </div>
               <Link to="/spec#privacy" className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200 hover:bg-emerald-100 shrink-0">

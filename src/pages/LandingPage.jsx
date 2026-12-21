@@ -6,6 +6,14 @@ import { getErrorMessage } from '../utils/errorHandler';
 import Navbar from '../components/Navbar';
 import HeroDemoCard from '../components/HeroDemoCard';
 import {
+  FAST_PRESETS,
+  FAST_MODE_SUMMARY,
+  F5_BENCHMARK,
+  LIMITS,
+  VAULT_CRYPTO,
+  VARMAN_VERSION,
+} from '../data/varmanSpec';
+import {
   Shield,
   ArrowRight,
   CheckCircle2,
@@ -165,12 +173,12 @@ const LandingPage = () => {
               {/* Verified Technical Proof Chips */}
               <div className="grid grid-cols-3 gap-3 pt-6 border-t border-slate-200/80">
                 <div className="flex flex-col">
-                  <span className="font-bold text-emerald-600 text-base sm:text-lg">SSIM ≥ 0.90</span>
+                  <span className="font-bold text-emerald-600 text-base sm:text-lg">SSIM ≥ {FAST_MODE_SUMMARY.minRuntimeTargetSsim.toFixed(2)}</span>
                   <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Fast Mode Target</span>
                 </div>
                 <div className="flex flex-col border-l border-slate-200 pl-3">
-                  <span className="font-bold text-emerald-600 text-base sm:text-lg">43.97% Mean</span>
-                  <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">F5 Evasion (Q50)</span>
+                  <span className="font-bold text-emerald-600 text-base sm:text-lg">{F5_BENCHMARK.meanEvasionLabel} Mean</span>
+                  <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">F5 Evasion (Q{F5_BENCHMARK.jpegQuality})</span>
                 </div>
                 <div className="flex flex-col border-l border-slate-200 pl-3">
                   <span className="font-bold text-emerald-600 text-base sm:text-lg">&lt; 1 sec</span>
@@ -355,7 +363,7 @@ const LandingPage = () => {
                     <Cpu className="w-3.5 h-3.5 text-slate-700" />
                     Fast Mode · CPU ONNX Default
                   </span>
-                  <span className="font-mono text-xs font-bold text-slate-700">700–1,321 ms</span>
+                  <span className="font-mono text-xs font-bold text-slate-700">{FAST_MODE_SUMMARY.latencyRangeLabel}</span>
                 </div>
 
                 <div>
@@ -370,18 +378,18 @@ const LandingPage = () => {
                 <div className="grid grid-cols-3 gap-2.5 text-center">
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                     <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Light SSIM</div>
-                    <div className="text-sm font-extrabold font-mono text-slate-900">0.978</div>
-                    <div className="text-[10px] text-slate-500">41.28 dB</div>
+                    <div className="text-sm font-extrabold font-mono text-slate-900">{FAST_PRESETS.Light.phase2GlobalSsim.toFixed(3)}</div>
+                    <div className="text-[10px] text-slate-500">{FAST_PRESETS.Light.phase2Psnr.toFixed(2)} dB</div>
                   </div>
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                     <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Balanced</div>
-                    <div className="text-sm font-extrabold font-mono text-slate-900">0.950</div>
-                    <div className="text-[10px] text-slate-500">38.05 dB</div>
+                    <div className="text-sm font-extrabold font-mono text-slate-900">{FAST_PRESETS.Balanced.phase2GlobalSsim.toFixed(3)}</div>
+                    <div className="text-[10px] text-slate-500">{FAST_PRESETS.Balanced.phase2Psnr.toFixed(2)} dB</div>
                   </div>
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                     <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Aggressive</div>
-                    <div className="text-sm font-extrabold font-mono text-slate-900">0.935</div>
-                    <div className="text-[10px] text-slate-500">37.02 dB</div>
+                    <div className="text-sm font-extrabold font-mono text-slate-900">{FAST_PRESETS.Aggressive.phase2GlobalSsim.toFixed(3)}</div>
+                    <div className="text-[10px] text-slate-500">{FAST_PRESETS.Aggressive.phase2Psnr.toFixed(2)} dB</div>
                   </div>
                 </div>
               </div>
@@ -400,40 +408,40 @@ const LandingPage = () => {
                     <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                     Hard Mode (F5) · CUDA GPU
                   </span>
-                  <span className="font-mono text-xs font-bold text-emerald-300">2.11 s / pair</span>
+                  <span className="font-mono text-xs font-bold text-emerald-300">{F5_BENCHMARK.cudaLatencyLabel} / pair</span>
                 </div>
 
                 <div>
                   <h3 className="text-xl font-extrabold text-white">
-                    Paste-Aware 25-Step EOT-PGD + DiffJPEG
+                    Paste-Aware {F5_BENCHMARK.steps}-Step EOT-PGD + DiffJPEG
                   </h3>
                   <p className="text-xs text-slate-300 leading-relaxed mt-1.5">
-                    Optimizes luminance perturbations inside a 1.15× feathered elliptical crop (<code>ε = 8/255</code>) against dual surrogates (ArcFace + FaceNet) with differentiable JPEG simulation (<code>Q∈[50, 95]</code>) and random re-alignment jitter.
+                    Optimizes luminance perturbations inside a {F5_BENCHMARK.maskScale}× feathered elliptical crop (<code>ε = {F5_BENCHMARK.epsLabel}</code>) against dual surrogates (ArcFace + FaceNet) with differentiable JPEG simulation (<code>{F5_BENCHMARK.diffJpegRange}</code>) and random re-alignment jitter.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2.5 text-center">
                   <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
                     <div className="text-[10px] font-mono text-slate-400 uppercase font-semibold">4-Model Mean</div>
-                    <div className="text-sm font-extrabold font-mono text-emerald-400">43.97%</div>
-                    <div className="text-[10px] text-slate-400">LFW Q50 Flip</div>
+                    <div className="text-sm font-extrabold font-mono text-emerald-400">{F5_BENCHMARK.meanEvasionLabel}</div>
+                    <div className="text-[10px] text-slate-400">LFW Q{F5_BENCHMARK.jpegQuality} Flip</div>
                   </div>
                   <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
                     <div className="text-[10px] font-mono text-slate-400 uppercase font-semibold">Held-Out Mean</div>
-                    <div className="text-sm font-extrabold font-mono text-emerald-400">37.47%</div>
+                    <div className="text-sm font-extrabold font-mono text-emerald-400">{F5_BENCHMARK.heldOutEvasionLabel}</div>
                     <div className="text-[10px] text-slate-400">Unseen Models</div>
                   </div>
                   <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
                     <div className="text-[10px] font-mono text-slate-400 uppercase font-semibold">LFW SSIM</div>
-                    <div className="text-sm font-extrabold font-mono text-white">0.9733</div>
-                    <div className="text-[10px] text-slate-400">Face: 0.9010</div>
+                    <div className="text-sm font-extrabold font-mono text-white">{F5_BENCHMARK.wholeSsim.toFixed(4)}</div>
+                    <div className="text-[10px] text-slate-400">Face: {F5_BENCHMARK.faceSsim.toFixed(4)}</div>
                   </div>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between gap-2">
                 <span>Fail-closed HTTP 409 consent on CPU hosts</span>
-                <span className="font-semibold text-emerald-400">150 LFW Pairs · 1% FAR</span>
+                <span className="font-semibold text-emerald-400">{F5_BENCHMARK.pairs} LFW Pairs · {F5_BENCHMARK.farPercent}</span>
               </div>
             </div>
           </div>
@@ -561,10 +569,10 @@ const LandingPage = () => {
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-2.5">
                 <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
                   <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
-                  AES-256-GCM Vault
+                  {VAULT_CRYPTO.cipher} Vault
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Your browser derives an encryption key via PBKDF2 (600,000 SHA-256 rounds) + per-user salt and uploads only sealed ciphertext.
+                  Your browser derives an encryption key via {VAULT_CRYPTO.kdf} ({VAULT_CRYPTO.pbkdf2IterationsLabel} {VAULT_CRYPTO.hash} rounds) + per-user salt and uploads only sealed ciphertext.
                 </p>
               </div>
 
@@ -574,7 +582,7 @@ const LandingPage = () => {
                   Strict Scoping &amp; Bounds
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Validates JPEG/PNG/WebP headers up to 15 MB and 4,096 px, and isolates assets per user UUID with JWT Bearer auth.
+                  Validates {LIMITS.allowedFormatsLabel} headers up to {LIMITS.maxUploadMb} MB and {LIMITS.maxDimensionLabel}, and isolates assets per user UUID with JWT Bearer auth.
                 </p>
               </div>
 
@@ -584,7 +592,7 @@ const LandingPage = () => {
                   Bounded Queue &amp; Purge
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Enforces 1 running + 5 queued jobs (clean <code>HTTP 429</code> backpressure), cooperative cancellation, and one-click vault wipe.
+                  Enforces {LIMITS.activeWorkers} running + {LIMITS.maxQueuePending} queued jobs (clean <code>HTTP 429</code> backpressure), cooperative cancellation, and one-click vault wipe.
                 </p>
               </div>
             </div>
@@ -645,11 +653,11 @@ const LandingPage = () => {
                 <ul className="flex flex-col gap-3 text-xs text-slate-700 font-medium">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Runs on pure CPU ONNX (700–1,321 ms) with zero CUDA GPU required.</span>
+                    <span>Runs on pure CPU ONNX ({FAST_MODE_SUMMARY.latencyRangeLabel}) with zero CUDA GPU required.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Targets Y-channel 8×8 DCT bands + adaptive SSIM ≥ 0.90 guardrail.</span>
+                    <span>Targets Y-channel 8×8 DCT bands + adaptive SSIM ≥ {FAST_MODE_SUMMARY.minRuntimeTargetSsim.toFixed(2)} guardrail.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -670,15 +678,15 @@ const LandingPage = () => {
                 <ul className="flex flex-col gap-3 text-xs text-slate-700 font-medium">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Tested across 150 LFW pairs under real JPEG Q50 compression at 1% FAR.</span>
+                    <span>Tested across {F5_BENCHMARK.pairs} LFW pairs under real JPEG Q{F5_BENCHMARK.jpegQuality} compression at {F5_BENCHMARK.farPercent}.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Achieves <strong className="text-emerald-700">43.97%</strong> 4-model mean flip (37.47% unseen transfer) at 0.9733 whole SSIM.</span>
+                    <span>Achieves <strong className="text-emerald-700">{F5_BENCHMARK.meanEvasionLabel}</strong> 4-model mean flip ({F5_BENCHMARK.heldOutEvasionLabel} unseen transfer) at {F5_BENCHMARK.wholeSsim.toFixed(4)} whole SSIM.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>Uses 25-step DiffJPEG EOT + inverse paste inside a 1.15× feathered mask (2.11s CUDA).</span>
+                    <span>Uses {F5_BENCHMARK.steps}-step DiffJPEG EOT + inverse paste inside a {F5_BENCHMARK.maskScale}× feathered mask ({F5_BENCHMARK.cudaLatencyLabel} CUDA).</span>
                   </li>
                 </ul>
               </div>
@@ -720,7 +728,7 @@ const LandingPage = () => {
       <footer className="bg-white border-t border-slate-200 py-8 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
-            <span className="font-bold text-slate-800">VARMAN v4.0</span>
+            <span className="font-bold text-slate-800">VARMAN {VARMAN_VERSION}</span>
             <span>Practical Anti-Scraping Protection · CPU ONNX &amp; Paste-Aware F5</span>
           </div>
           <nav className="flex flex-wrap items-center justify-center gap-5 font-semibold text-slate-600">

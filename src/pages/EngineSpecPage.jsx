@@ -2,6 +2,14 @@ import React, { useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import {
+  F5_BENCHMARK,
+  FAST_PRESETS,
+  TEST_SUITE,
+  LIMITS,
+  VAULT_CRYPTO,
+  VARMAN_VERSION,
+} from '../data/varmanSpec';
+import {
   Shield,
   CheckCircle2,
   Cpu,
@@ -47,7 +55,7 @@ const EngineSpecPage = () => {
           <div className="max-w-3xl mb-12">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold uppercase tracking-wider mb-4">
               <FileText className="w-3.5 h-3.5 text-emerald-600" />
-              Transparency Report, Benchmarks &amp; Privacy Spec (v4.0)
+              Transparency Report, Benchmarks &amp; Privacy Spec ({VARMAN_VERSION})
             </div>
 
             <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight mb-4">
@@ -64,14 +72,14 @@ const EngineSpecPage = () => {
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Hard Mode (F5) Evasion</span>
-                <div className="text-3xl font-extrabold text-emerald-600 mt-2 mb-1">43.97% Mean</div>
+                <div className="text-3xl font-extrabold text-emerald-600 mt-2 mb-1">{F5_BENCHMARK.meanEvasionLabel} Mean</div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Mean evasion flip rate across 4 recognition models (<strong>37.47%</strong> on unseen held-out models) across 150 LFW genuine pairs under real JPEG Q50 at 1% FAR. Whole-Image SSIM <strong>0.9733</strong>, Face SSIM <strong>0.9010</strong>.
+                  Mean evasion flip rate across 4 recognition models (<strong>{F5_BENCHMARK.heldOutEvasionLabel}</strong> on unseen held-out models) across {F5_BENCHMARK.pairs} LFW genuine pairs under real JPEG Q{F5_BENCHMARK.jpegQuality} at {F5_BENCHMARK.farPercent}. Whole-Image SSIM <strong>{F5_BENCHMARK.wholeSsim.toFixed(4)}</strong>, Face SSIM <strong>{F5_BENCHMARK.faceSsim.toFixed(4)}</strong>.
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] font-semibold text-emerald-700 flex items-center justify-between">
-                <span>150 LFW Pairs · JPEG Q50 · 1% FAR</span>
-                <span>2.11s / pair (CUDA)</span>
+                <span>{F5_BENCHMARK.pairs} LFW Pairs · JPEG Q{F5_BENCHMARK.jpegQuality} · {F5_BENCHMARK.farPercent}</span>
+                <span>{F5_BENCHMARK.cudaLatencyLabel} / pair (CUDA)</span>
               </div>
             </div>
 
@@ -91,13 +99,13 @@ const EngineSpecPage = () => {
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Automated Suite &amp; Privacy</span>
-                <div className="text-3xl font-extrabold text-slate-900 mt-2 mb-1">85 Tests Passing</div>
+                <div className="text-3xl font-extrabold text-slate-900 mt-2 mb-1">{TEST_SUITE.backendPassed} Tests Passing</div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Verified auth/OTP hardening (single active code, strict 6-digit validation, async mailer), 1–100 concurrent client queue gating, 409 GPU consent enforcement, 4096 px bounds, original-upload deletion, and repo secret hygiene (77 passed, 1 skipped on HF Deploy where <code>benchmarks</code> is excluded).
+                  Verified auth/OTP hardening (single active code, strict 6-digit validation, async mailer), 1–100 concurrent client queue gating, 409 GPU consent enforcement, {LIMITS.maxDimensionPx} px bounds, original-upload deletion, and repo secret hygiene ({TEST_SUITE.hfDeployPassed} passed, {TEST_SUITE.hfDeploySkipped} skipped on HF Deploy where <code>benchmarks</code> is excluded).
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] font-semibold text-emerald-700">
-                Zero Raw Photo Retention · AES-256-GCM Vault
+                Zero Raw Photo Retention · {VAULT_CRYPTO.cipher} Vault
               </div>
             </div>
           </div>
@@ -136,59 +144,44 @@ const EngineSpecPage = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-800 font-medium">
-                  <tr>
-                    <td className="py-3 px-4 font-bold text-slate-900">FaceNet (Inception-ResNet-v1)</td>
-                    <td className="py-3 px-4"><span className="px-2 py-0.5 rounded bg-purple-50 text-purple-800 font-semibold">Surrogate</span></td>
-                    <td className="py-3 px-4 font-mono">0.3754</td>
-                    <td className="py-3 px-4 text-emerald-700 font-bold">65.73% (94/143)</td>
-                    <td className="py-3 px-4">67.83% (97/143)</td>
-                    <td className="py-3 px-4">34.27%</td>
-                    <td className="py-3 px-4 font-mono text-slate-600">-2.10%</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 px-4 font-bold text-slate-900">ArcFace (IResNet-50)</td>
-                    <td className="py-3 px-4"><span className="px-2 py-0.5 rounded bg-purple-50 text-purple-800 font-semibold">Surrogate</span></td>
-                    <td className="py-3 px-4 font-mono">0.1476</td>
-                    <td className="py-3 px-4 text-emerald-700 font-bold">35.21% (50/142)</td>
-                    <td className="py-3 px-4">36.62% (52/142)</td>
-                    <td className="py-3 px-4">64.79%</td>
-                    <td className="py-3 px-4 font-mono text-slate-600">-1.41%</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 px-4 font-bold text-slate-900">SFace (OpenCV SF)</td>
-                    <td className="py-3 px-4"><span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold">Held-Out</span></td>
-                    <td className="py-3 px-4 font-mono">0.2920</td>
-                    <td className="py-3 px-4 text-emerald-700 font-bold">39.72% (56/141)</td>
-                    <td className="py-3 px-4">41.84% (59/141)</td>
-                    <td className="py-3 px-4">60.28%</td>
-                    <td className="py-3 px-4 font-mono text-slate-600">-2.12%</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 px-4 font-bold text-slate-900">MobileFaceNet (ONNX)</td>
-                    <td className="py-3 px-4"><span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold">Held-Out</span></td>
-                    <td className="py-3 px-4 font-mono">0.1688</td>
-                    <td className="py-3 px-4 text-emerald-700 font-bold">35.21% (50/142)</td>
-                    <td className="py-3 px-4">36.62% (52/142)</td>
-                    <td className="py-3 px-4">64.79%</td>
-                    <td className="py-3 px-4 font-mono text-slate-600">-1.41%</td>
-                  </tr>
+                  {F5_BENCHMARK.models.map((m) => (
+                    <tr key={m.name}>
+                      <td className="py-3 px-4 font-bold text-slate-900">{m.fullName}</td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded font-semibold ${
+                            m.role === 'Surrogate'
+                              ? 'bg-purple-50 text-purple-800'
+                              : 'bg-emerald-50 text-emerald-800'
+                          }`}
+                        >
+                          {m.role}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-mono">{m.tau}</td>
+                      <td className="py-3 px-4 text-emerald-700 font-bold">{m.flipRate.toFixed(2)}% ({m.flipCounts})</td>
+                      <td className="py-3 px-4">{m.refRateLabel}</td>
+                      <td className="py-3 px-4">{m.postMatch}</td>
+                      <td className="py-3 px-4 font-mono text-slate-600">{m.delta}</td>
+                    </tr>
+                  ))}
                   <tr className="bg-emerald-50/50">
                     <td className="py-3 px-4 font-extrabold text-emerald-950">4-Model Mean</td>
                     <td className="py-3 px-4 text-emerald-900 font-bold">All 4 Models</td>
                     <td className="py-3 px-4 font-mono">—</td>
-                    <td className="py-3 px-4 font-extrabold text-emerald-700">43.97%</td>
-                    <td className="py-3 px-4 font-bold">45.73%</td>
-                    <td className="py-3 px-4 font-bold">56.03%</td>
-                    <td className="py-3 px-4 font-mono font-bold text-emerald-800">-1.76%</td>
+                    <td className="py-3 px-4 font-extrabold text-emerald-700">{F5_BENCHMARK.meanEvasionLabel}</td>
+                    <td className="py-3 px-4 font-bold">{F5_BENCHMARK.researchMeanEvasionLabel}</td>
+                    <td className="py-3 px-4 font-bold">{F5_BENCHMARK.meanPostMatchLabel}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-emerald-800">{F5_BENCHMARK.meanDeltaLabel}</td>
                   </tr>
                   <tr className="bg-slate-50/80">
                     <td className="py-3 px-4 font-extrabold text-slate-900">Held-Out Mean (Transfer)</td>
                     <td className="py-3 px-4 text-slate-700 font-bold">Unseen Models</td>
                     <td className="py-3 px-4 font-mono">—</td>
-                    <td className="py-3 px-4 font-extrabold text-slate-900">37.47%</td>
-                    <td className="py-3 px-4 font-bold">39.23%</td>
-                    <td className="py-3 px-4 font-bold">62.53%</td>
-                    <td className="py-3 px-4 font-mono font-bold text-slate-700">-1.76%</td>
+                    <td className="py-3 px-4 font-extrabold text-slate-900">{F5_BENCHMARK.heldOutEvasionLabel}</td>
+                    <td className="py-3 px-4 font-bold">{F5_BENCHMARK.researchHeldOutLabel}</td>
+                    <td className="py-3 px-4 font-bold">{F5_BENCHMARK.heldOutPostMatchLabel}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-slate-700">{F5_BENCHMARK.heldOutDeltaLabel}</td>
                   </tr>
                 </tbody>
               </table>
@@ -196,16 +189,16 @@ const EngineSpecPage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 pt-6 border-t border-slate-100 text-xs">
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                <span className="font-semibold text-slate-600">Whole-Image SSIM (LFW 150)</span>
-                <span className="font-mono font-bold text-emerald-700">0.9733</span>
+                <span className="font-semibold text-slate-600">Whole-Image SSIM (LFW {F5_BENCHMARK.pairs})</span>
+                <span className="font-mono font-bold text-emerald-700">{F5_BENCHMARK.wholeSsim.toFixed(4)}</span>
               </div>
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                <span className="font-semibold text-slate-600">1.2× Face SSIM (LFW 150)</span>
-                <span className="font-mono font-bold text-emerald-700">0.9010</span>
+                <span className="font-semibold text-slate-600">1.2× Face SSIM (LFW {F5_BENCHMARK.pairs})</span>
+                <span className="font-mono font-bold text-emerald-700">{F5_BENCHMARK.faceSsim.toFixed(4)}</span>
               </div>
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                 <span className="font-semibold text-slate-600">Per-Pair CUDA Latency</span>
-                <span className="font-mono font-bold text-slate-900">2.11 s</span>
+                <span className="font-mono font-bold text-slate-900">{F5_BENCHMARK.cudaLatencyLabel}</span>
               </div>
             </div>
           </div>
@@ -235,75 +228,75 @@ const EngineSpecPage = () => {
                 <tbody className="divide-y divide-slate-100 text-slate-800 font-medium">
                   <tr>
                     <td className="py-3 px-4 font-bold text-slate-900">Global SSIM</td>
-                    <td className="py-3 px-4 text-emerald-600 font-bold">0.9780 (≥ 0.95)</td>
-                    <td className="py-3 px-4 text-emerald-600 font-bold">0.9502 (≥ 0.92)</td>
-                    <td className="py-3 px-4 text-emerald-600 font-bold">0.9348 (≥ 0.90)</td>
+                    <td className="py-3 px-4 text-emerald-600 font-bold">{FAST_PRESETS.Light.phase2GlobalSsim.toFixed(4)} ({FAST_PRESETS.Light.phase2CheckLabel})</td>
+                    <td className="py-3 px-4 text-emerald-600 font-bold">{FAST_PRESETS.Balanced.phase2GlobalSsim.toFixed(4)} ({FAST_PRESETS.Balanced.phase2CheckLabel})</td>
+                    <td className="py-3 px-4 text-emerald-600 font-bold">{FAST_PRESETS.Aggressive.phase2GlobalSsim.toFixed(4)} ({FAST_PRESETS.Aggressive.phase2CheckLabel})</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-bold text-slate-900">Face SSIM (1.2× Crop)</td>
-                    <td className="py-3 px-4 text-emerald-600 font-bold">0.9671 (≥ 0.90)</td>
-                    <td className="py-3 px-4 text-emerald-600 font-bold">0.9326 (≥ 0.90)</td>
-                    <td className="py-3 px-4 text-emerald-600 font-bold">0.9186 (≥ 0.90)</td>
+                    <td className="py-3 px-4 text-emerald-600 font-bold">{FAST_PRESETS.Light.phase2FaceSsim.toFixed(4)} ({FAST_PRESETS.Light.phase2FaceCheckLabel})</td>
+                    <td className="py-3 px-4 text-emerald-600 font-bold">{FAST_PRESETS.Balanced.phase2FaceSsim.toFixed(4)} ({FAST_PRESETS.Balanced.phase2FaceCheckLabel})</td>
+                    <td className="py-3 px-4 text-emerald-600 font-bold">{FAST_PRESETS.Aggressive.phase2FaceSsim.toFixed(4)} ({FAST_PRESETS.Aggressive.phase2FaceCheckLabel})</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-bold text-slate-900">PSNR (dB)</td>
-                    <td className="py-3 px-4">41.28 dB</td>
-                    <td className="py-3 px-4">38.05 dB</td>
-                    <td className="py-3 px-4">37.02 dB</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Light.phase2Psnr.toFixed(2)} dB</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Balanced.phase2Psnr.toFixed(2)} dB</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Aggressive.phase2Psnr.toFixed(2)} dB</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-bold text-slate-900">L∞ (Max Pixel Shift)</td>
-                    <td className="py-3 px-4">73</td>
-                    <td className="py-3 px-4">116</td>
-                    <td className="py-3 px-4">127</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Light.lInf}</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Balanced.lInf}</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Aggressive.lInf}</td>
                   </tr>
                   <tr className="bg-emerald-50/40">
                     <td className="py-3 px-4 font-bold text-emerald-950">Avg Y-NPR (%)</td>
-                    <td className="py-3 px-4 font-bold text-emerald-700">104.35%</td>
-                    <td className="py-3 px-4 font-bold text-emerald-700">95.32%</td>
-                    <td className="py-3 px-4 font-bold text-emerald-700">93.69%</td>
+                    <td className="py-3 px-4 font-bold text-emerald-700">{FAST_PRESETS.Light.yNprAvg.toFixed(2)}%</td>
+                    <td className="py-3 px-4 font-bold text-emerald-700">{FAST_PRESETS.Balanced.yNprAvg.toFixed(2)}%</td>
+                    <td className="py-3 px-4 font-bold text-emerald-700">{FAST_PRESETS.Aggressive.yNprAvg.toFixed(2)}%</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 text-slate-600 pl-8">↳ Y-NPR (JPEG Q95)</td>
-                    <td className="py-3 px-4 text-slate-700">113.05%</td>
-                    <td className="py-3 px-4 text-slate-700">113.37%</td>
-                    <td className="py-3 px-4 text-slate-700">110.92%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Light.yNprQ95.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Balanced.yNprQ95.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Aggressive.yNprQ95.toFixed(2)}%</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 text-slate-600 pl-8">↳ Y-NPR (JPEG Q85)</td>
-                    <td className="py-3 px-4 text-slate-700">97.94%</td>
-                    <td className="py-3 px-4 text-slate-700">96.06%</td>
-                    <td className="py-3 px-4 text-slate-700">99.66%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Light.yNprQ85.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Balanced.yNprQ85.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Aggressive.yNprQ85.toFixed(2)}%</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 text-slate-600 pl-8">↳ Y-NPR (JPEG Q75)</td>
-                    <td className="py-3 px-4 text-slate-700">96.09%</td>
-                    <td className="py-3 px-4 text-slate-700">90.28%</td>
-                    <td className="py-3 px-4 text-slate-700">90.65%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Light.yNprQ75.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Balanced.yNprQ75.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Aggressive.yNprQ75.toFixed(2)}%</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 text-slate-600 pl-8">↳ Y-NPR (JPEG Q60)</td>
-                    <td className="py-3 px-4 text-slate-700">137.15%</td>
-                    <td className="py-3 px-4 text-slate-700">113.81%</td>
-                    <td className="py-3 px-4 text-slate-700">107.80%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Light.yNprQ60.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Balanced.yNprQ60.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Aggressive.yNprQ60.toFixed(2)}%</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 text-slate-600 pl-8">↳ Y-NPR (0.75× + Q75)</td>
-                    <td className="py-3 px-4 text-slate-700">77.54%</td>
-                    <td className="py-3 px-4 text-slate-700">63.06%</td>
-                    <td className="py-3 px-4 text-slate-700">59.42%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Light.yNprScaledQ75.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Balanced.yNprScaledQ75.toFixed(2)}%</td>
+                    <td className="py-3 px-4 text-slate-700">{FAST_PRESETS.Aggressive.yNprScaledQ75.toFixed(2)}%</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-bold text-slate-900">Landmark Shift Δpx</td>
-                    <td className="py-3 px-4">1.04 px</td>
-                    <td className="py-3 px-4">1.06 px</td>
-                    <td className="py-3 px-4">1.03 px</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Light.phase2WarpPx.toFixed(2)} px</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Balanced.phase2WarpPx.toFixed(2)} px</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Aggressive.phase2WarpPx.toFixed(2)} px</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-bold text-slate-900">Total Pipeline Latency</td>
-                    <td className="py-3 px-4">700 ms</td>
-                    <td className="py-3 px-4">934 ms</td>
-                    <td className="py-3 px-4">1,321 ms</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Light.phase2LatencyLabel}</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Balanced.phase2LatencyLabel}</td>
+                    <td className="py-3 px-4">{FAST_PRESETS.Aggressive.phase2LatencyLabel}</td>
                   </tr>
                 </tbody>
               </table>
@@ -519,7 +512,7 @@ const EngineSpecPage = () => {
                   <h3 className="font-bold text-slate-900 text-base">Adaptive Quality Guardrail Loop</h3>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Measures <span className="text-emerald-600 font-semibold">Global SSIM</span> and <span className="text-emerald-600 font-semibold">1.2× Expanded Face SSIM</span>. If quality falls below runtime preset targets (Light: 0.95, Balanced: 0.90, Aggressive: 0.85), attenuation is stepped down (<code>factor *= 0.85</code>) and candidate is re-generated from original.
+                  Measures <span className="text-emerald-600 font-semibold">Global SSIM</span> and <span className="text-emerald-600 font-semibold">1.2× Expanded Face SSIM</span>. If quality falls below runtime preset targets (Light: {FAST_PRESETS.Light.targetSsim.toFixed(2)}, Balanced: {FAST_PRESETS.Balanced.targetSsim.toFixed(2)}, Aggressive: {FAST_PRESETS.Aggressive.targetSsim.toFixed(2)}), attenuation is stepped down (<code>factor *= 0.85</code>) and candidate is re-generated from original.
                 </p>
                 <div className="text-[11px] font-bold text-emerald-600 pt-2 border-t border-slate-200">
                   ✓ Re-generates Candidates · Never Swallows Distortion
