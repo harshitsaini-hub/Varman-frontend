@@ -224,8 +224,8 @@ Measured across 3 sample portraits (`benchmarks/phase2_results.json`) vs. runtim
 
 1. **Single Source of Truth (`src/data/varmanSpec.js`) — Implemented:**
    - Verified constants (`VARMAN_VERSION`, `TEST_SUITE`, `LIMITS`, `VAULT_CRYPTO`, `FAST_PRESETS`, `FAST_PRESET_LIST`, `FAST_MODE_SUMMARY`, `F5_BENCHMARK`, `SIMULATION_STAGES`) now live in `src/data/varmanSpec.js` (plain dependency-free ES module) and are imported across `HeroDemoCard.jsx`, `LandingPage.jsx`, `EngineSpecPage.jsx`, `UploadPage.jsx`, and `DashboardPage.jsx`.
-2. **Add an Automated Claims & Consistency Check (`scripts/check-claims.mjs`):**
-   - Wire into `package.json` (`"check:claims": "node scripts/check-claims.mjs"`) and run alongside `npm run lint`. Fail if banned overclaims reappear (e.g., `"100% safe"`, `"guaranteed"`, `"unbreakable"`, stale test counts) or if duplicated numbers diverge from `src/data/varmanSpec.js`.
+2. **Automated Claims & Consistency Check (`scripts/check-claims.mjs`) — Implemented:**
+   - Wired into `package.json` (`"check:claims": "node scripts/check-claims.mjs"`) to run alongside `npm run lint` and `npm run build`. Validates `src/data/varmanSpec.js` mathematical invariants (F5 model/held-out means, Fast preset bounds, PBKDF2/upload limits, positive test counts), required spec imports across the 5 core consumer files, banned overclaims / stale metric strings / stale `<N> Tests Passing` counts, and secret/email/local-path hygiene across `src/`, `index.html`, `README.md`, and `docs/`.
 3. **Add a Dedicated In-App `/awcd` (or `/docs`) Route — Lazy-Loaded:**
    - Render interactive tabs (`Working Flow`, `Claims Registry`, `Config Matrix`, `Simulator Calibration`) pulling directly from `src/data/varmanSpec.js`, keeping `docs/AWCD.md` as the Markdown mirror for GitHub readers.
 4. **Code-Split Heavy Routes & WebGL Background (`React.lazy`):**

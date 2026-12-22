@@ -57,10 +57,11 @@ npm ci
 VITE_API_URL=https://shadowkagenou-varman.hf.space
 ```
 
-### 3. Run Lint, Build & Dev Server
+### 3. Run Lint, Claims Check, Build & Dev Server
 
 ```bash
 npm run lint
+npm run check:claims
 npm run build
 npm run dev
 ```
