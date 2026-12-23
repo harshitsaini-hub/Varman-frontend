@@ -14,11 +14,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  CLAIMS_REGISTRY,
+  CONFIG_MATRIX,
   F5_BENCHMARK,
   FAST_MODE_SUMMARY,
   FAST_PRESETS,
   FAST_PRESET_LIST,
   LIMITS,
+  SIMULATION_STAGES,
+  SIMULATOR_CALIBRATION,
   TEST_SUITE,
   VAULT_CRYPTO,
 } from '../src/data/varmanSpec.js';
@@ -38,6 +42,7 @@ const SPEC_CONSUMERS = [
   'src/components/HeroDemoCard.jsx',
   'src/pages/LandingPage.jsx',
   'src/pages/EngineSpecPage.jsx',
+  'src/pages/AwcdPage.jsx',
   'src/pages/UploadPage.jsx',
   'src/pages/DashboardPage.jsx',
 ];
@@ -179,6 +184,19 @@ function checkSpecInvariants() {
   }
   if (!(LIMITS.maxUploadMb > 0 && LIMITS.maxDimensionPx > 0)) {
     fail('spec', 'LIMITS upload size and dimension bounds must be positive');
+  }
+  if (!(Array.isArray(CLAIMS_REGISTRY) && CLAIMS_REGISTRY.length > 0)) {
+    fail('spec', 'CLAIMS_REGISTRY must be a non-empty array');
+  }
+  if (!(CONFIG_MATRIX && Array.isArray(CONFIG_MATRIX.apiRoutes) && CONFIG_MATRIX.apiRoutes.length > 0)) {
+    fail('spec', 'CONFIG_MATRIX.apiRoutes must be a non-empty array');
+  }
+  if (
+    !SIMULATOR_CALIBRATION ||
+    SIMULATOR_CALIBRATION.scanStagesMs.length !== SIMULATION_STAGES.fast.length ||
+    SIMULATOR_CALIBRATION.scanStagesMs.length !== SIMULATION_STAGES.hard.length
+  ) {
+    fail('spec', 'SIMULATOR_CALIBRATION.scanStagesMs length must match SIMULATION_STAGES fast/hard lists');
   }
 }
 

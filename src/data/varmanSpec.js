@@ -218,3 +218,382 @@ export const SIMULATION_STAGES = {
     '04 Dual-Surrogate Q50 Verified',
   ],
 };
+
+export const PROJECT_ENDPOINTS = {
+  frontendUrl: 'https://varman-frontend.vercel.app',
+  backendUrl: 'https://shadowkagenou-varman.hf.space',
+  frontendRepo: 'https://github.com/harshitsaini-hub/Varman-frontend',
+  backendRepo: 'https://github.com/harshitsaini-hub/varman-backend',
+  hfSpaceId: 'ShadowKagenou/Varman',
+  awcdMarkdownUrl: 'https://github.com/harshitsaini-hub/Varman-frontend/blob/main/docs/AWCD.md',
+};
+
+export const SIMULATOR_CALIBRATION = {
+  svgViewBox: '0 12 280 186',
+  viewportAspect: '3 / 2 (280/186 ≈ 1.505)',
+  dctGridSize: '6×6 (36 deterministic cells)',
+  keypointCount: 5,
+  hitTargetRadiusPx: 11,
+  scanStagesMs: [320, 680, 1080, 1460],
+  f5StepTicks: [1, 13, 25],
+  sliderBands: [
+    { range: '0–33%', min: 0, max: 33, preset: 'Light' },
+    { range: '34–67%', min: 34, max: 67, preset: 'Balanced' },
+    { range: '68–100%', min: 68, max: 100, preset: 'Aggressive' },
+  ],
+  viewModes: [
+    { id: 'original', label: 'Original', behavior: 'Zero warp shift, SSIM 1.000 baseline.' },
+    {
+      id: 'protected',
+      label: 'Protected',
+      behavior: 'Warp vectors, cursor X-Ray Lens, and calibrated SSIM badge.',
+    },
+    {
+      id: 'ai_view',
+      label: 'AI / Q50 View',
+      behavior: 'Shows 150-LFW Q50 flip bars in F5, or honest heuristic disclaimer in CPU Fast Mode.',
+    },
+  ],
+};
+
+export const WORKING_FLOWS = [
+  {
+    id: 'auth-otp',
+    title: 'Auth, Onboarding & 3-Step OTP Recovery',
+    summary: 'Trimmed/lowercased credentials, Bearer JWT storage, 15s session bootstrap timeout, and transactional HMAC-SHA256 OTP reset.',
+    steps: [
+      {
+        stage: '01',
+        title: 'Direct Sign-Up / Sign-In',
+        detail:
+          'Landing #create-account, /register, and /signup submit POST /api/auth/register; /login posts application/x-www-form-urlencoded to POST /api/auth/login and receives { access_token, token_type, vault_salt, user }.',
+      },
+      {
+        stage: '02',
+        title: 'Session Bootstrap (15s Timeout)',
+        detail:
+          'AuthContext stores varman_token in localStorage (if Remember Device is checked) or sessionStorage, and hydrates via GET /api/auth/me with a 15,000 ms AbortController timeout.',
+      },
+      {
+        stage: '03',
+        title: 'Step 1 — Request OTP Code',
+        detail:
+          'POST /api/auth/forgot-password/request retires prior unused OTPs atomically, hashes a 6-digit code with HMAC-SHA256 (JWT_SECRET), enforces 60s cooldown / 3/hr email / 10/hr IP limits, and sends off-loop via Brevo HTTPS (SMTP fallback).',
+      },
+      {
+        stage: '04',
+        title: 'Step 2 & 3 — Verify & Reset',
+        detail:
+          'verify-otp validates ^[0-9]{6}$ without consuming the code (5-attempt lockout, 10-min expiry); reset re-validates, updates the bcrypt hash (8–72 chars), consumes open OTPs, and keeps vault_salt. Resetting changes the derived vault key, so prior encrypted blobs need the old password.',
+      },
+    ],
+  },
+  {
+    id: 'protection-pipeline',
+    title: 'Protection, Capability Gating & Raw Purge',
+    summary: 'Fail-closed GPU detection, HTTP 409 CPU fallback consent modal, queue backpressure, and immediate raw-upload deletion.',
+    steps: [
+      {
+        stage: '01',
+        title: 'Probe Host Capabilities',
+        detail:
+          'UploadPage calls GET /api/capabilities to learn gpu_available, modes_supported, presets, and queue depth before allowing Hard Mode (F5).',
+      },
+      {
+        stage: '02',
+        title: 'Enqueue or Gate (409 / 429)',
+        detail:
+          'POST /api/images/protect returns 202 Accepted (image_id), 409 Conflict if Hard Mode is requested on a CPU-only host without consent (opening the consent modal), or 429 Too Many Requests when 1 active + 5 pending slots are full (Retry-After: 30).',
+      },
+      {
+        stage: '03',
+        title: 'Worker Execution & Unlink',
+        detail:
+          'Fast Mode (YuNet + Warp + Y-DCT) or Hard Mode F5 (25-step EOT-PGD + DiffJPEG) runs in the worker and immediately unlinks the raw uploaded file on completion, error, timeout, or cancel.',
+      },
+      {
+        stage: '04',
+        title: 'Poll & Download Plaintext PNG',
+        detail:
+          'Client polls GET /api/images/status/{image_id} (with cooperative cancel via POST /api/images/cancel/{image_id}), then downloads the processed PNG once for browser-side vault sealing.',
+      },
+    ],
+  },
+  {
+    id: 'vault-sealing',
+    title: 'Client-Side Zero-Knowledge Vault & Purge',
+    summary: 'Browser Web Crypto key derivation, AES-256-GCM sealing, plaintext deletion on the server, and IndexedDB caching.',
+    steps: [
+      {
+        stage: '01',
+        title: 'Derive Key in Browser',
+        detail: `PBKDF2 (${VAULT_CRYPTO.pbkdf2IterationsLabel} ${VAULT_CRYPTO.hash} iterations, 32-byte per-user vault_salt) derives an extractable 256-bit ${VAULT_CRYPTO.cipher} JWK kept only in sessionStorage (varman_vault_key).`,
+      },
+      {
+        stage: '02',
+        title: 'Encrypt & Upload Ciphertext',
+        detail: `Browser encrypts the protected PNG with a random ${VAULT_CRYPTO.ivBytes}-byte IV using wire format [12B IV] + [ciphertext + 16B tag], then uploads it to POST /api/images/{image_id}/vault.`,
+      },
+      {
+        stage: '03',
+        title: 'Delete Server Plaintext Copy',
+        detail: 'Upon receiving valid ciphertext, the backend deletes its plaintext PNG copy. Only encrypted vault bytes remain stored server-side.',
+      },
+      {
+        stage: '04',
+        title: 'Cache, Delete & Account Purge',
+        detail:
+          'SecureImage decrypts into IndexedDB (varman_vault) for fast gallery loads; logout clears token, key, and cache. Single delete, purge-all, and terminate-account delete server records/files and local cached blobs.',
+      },
+    ],
+  },
+];
+
+export const BROWSER_STORAGE_MAP = [
+  {
+    location: 'localStorage or sessionStorage',
+    key: 'varman_token',
+    content: 'Bearer JWT access token (localStorage when Remember this Device is checked)',
+    clearedOn: 'logout(), any HTTP 401 response',
+  },
+  {
+    location: 'sessionStorage',
+    key: 'varman_vault_key',
+    content: `Extractable JWK ${VAULT_CRYPTO.cipher} key (${VAULT_CRYPTO.kdf} ${VAULT_CRYPTO.pbkdf2IterationsLabel} ${VAULT_CRYPTO.hash} iterations, 32-byte vault_salt)`,
+    clearedOn: 'logout(), tab/window close',
+  },
+  {
+    location: 'IndexedDB',
+    key: 'varman_vault (v1 · images)',
+    content: 'Decrypted image blobs and metadata cache for fast gallery reloads',
+    clearedOn: 'logout() (clearVaultCache), asset delete',
+  },
+  {
+    location: 'sessionStorage',
+    key: 'varman_onboarding_dismissed',
+    content: 'Boolean string hiding the Dashboard 3-step onboarding card',
+    clearedOn: 'Tab close',
+  },
+  {
+    location: 'sessionStorage',
+    key: 'varman_upload_logs, varman_guide_*',
+    content: 'Legacy UI session keys cleared defensively',
+    clearedOn: 'logout()',
+  },
+];
+
+export const FRONTEND_ROUTE_MAP = [
+  { route: '/', component: 'LandingPage', access: 'Public', linkTo: '/', summary: 'Hero simulator, direct signup (#create-account), #modes, #architecture, #privacy, matrix & footer.' },
+  { route: '/login, /register, /signup', component: 'AuthPage', access: 'Public', linkTo: '/login', summary: 'Sign In / Create Account tabs with Remember Device and normalized emails.' },
+  { route: '/forgot-password', component: 'AuthPage', access: 'Public', linkTo: '/forgot-password', summary: '3-step OTP recovery flow with accurate 503 messaging and vault warning.' },
+  { route: '/spec', component: 'EngineSpecPage', access: 'Public', linkTo: '/spec', summary: '150-pair LFW Q50 benchmark table, Phase 2 CPU telemetry, privacy lifecycle & limitations.' },
+  { route: '/awcd (/docs)', component: 'AwcdPage (lazy)', access: 'Public', linkTo: '/awcd', summary: 'Interactive AWCD reference pulling directly from src/data/varmanSpec.js.' },
+  { route: '/dashboard', component: 'DashboardPage', access: 'Protected', linkTo: null, summary: 'Onboarding card, /api/analytics/summary KPIs, Y-NPR heuristic framing, recent operations.' },
+  { route: '/upload', component: 'UploadPage', access: 'Protected', linkTo: null, summary: `${LIMITS.maxUploadMb} MB / ${LIMITS.maxDimensionLabel} upload, capability gating, 409 modal, cancel, vault seal & ImageCompare.` },
+  { route: '/gallery', component: 'GalleryPage', access: 'Protected', linkTo: null, summary: 'Vault gallery (SecureImage + IndexedDB), sealed/unsealed badges, search, filter & delete.' },
+];
+
+export const CLAIMS_REGISTRY = [
+  {
+    id: 'C-01',
+    claim: `Hard Mode (F5) achieves ${F5_BENCHMARK.meanEvasionLabel} 4-model mean flip (${F5_BENCHMARK.heldOutEvasionLabel} held-out unseen transfer)`,
+    status: 'Verified',
+    scope: `${F5_BENCHMARK.pairs} genuine LFW pairs (${F5_BENCHMARK.resolution}), real JPEG Q${F5_BENCHMARK.jpegQuality}, ${F5_BENCHMARK.farPercent} (N=${F5_BENCHMARK.farSamples}); unprotected max flip ${F5_BENCHMARK.unprotectedMaxFlipLabel}.`,
+    source: 'VARMAN_4.0_RELEASE_AND_CLOSURE_REPORT.md',
+  },
+  {
+    id: 'C-02',
+    claim: `F5 preserves ${F5_BENCHMARK.wholeSsim.toFixed(4)} whole-image SSIM and ${F5_BENCHMARK.faceSsim.toFixed(4)} 1.2× face SSIM at ${F5_BENCHMARK.cudaLatencyLabel} / pair`,
+    status: 'Verified',
+    scope: `Server CUDA GPU only (${F5_BENCHMARK.steps}-step MI-FGSM/PGD, ε=${F5_BENCHMARK.epsLabel}, ${F5_BENCHMARK.maskScale}× feathered ellipse, ${F5_BENCHMARK.diffJpegRange}).`,
+    source: 'VARMAN_4.0_RELEASE_AND_CLOSURE_REPORT.md',
+  },
+  {
+    id: 'C-03',
+    claim: `Fast Mode runs in ${FAST_MODE_SUMMARY.latencyRangeLabel} with ${FAST_MODE_SUMMARY.ssimRangeLabel} global SSIM`,
+    status: 'Heuristic',
+    scope: 'Measured across 3 sample portraits (Light/Balanced/Aggressive). Not benchmarked to the F5 LFW biometric evasion standard.',
+    source: 'benchmarks/phase2_results.json',
+  },
+  {
+    id: 'C-04',
+    claim: 'Y-NPR percentages indicate perceptual disruption heuristic only',
+    status: 'Heuristic',
+    scope: 'Quantized Y-channel energy ratio; does not represent face-recognition evasion rate.',
+    source: 'app/protection/protection_engine.py',
+  },
+  {
+    id: 'C-05',
+    claim: `Automated suites pass: ${TEST_SUITE.backendPassed} backend tests, ${TEST_SUITE.hfDeployPassed} HF Deploy (${TEST_SUITE.hfDeploySkipped} skipped)`,
+    status: 'Verified',
+    scope: `Mocked Brevo/SMTP + in-memory SQLite, includes test_repo_hygiene.py. HF skip reason: ${TEST_SUITE.hfDeploySkipNote}.`,
+    source: 'pytest -q (Varman-backend & Varman-HF-Deploy)',
+  },
+  {
+    id: 'C-06',
+    claim: `Raw uploads are unlinked after job exit; vault blobs use browser ${VAULT_CRYPTO.cipher}`,
+    status: 'Verified',
+    scope: `Key derived client-side via ${VAULT_CRYPTO.kdf} (${VAULT_CRYPTO.pbkdf2IterationsLabel} ${VAULT_CRYPTO.hash} iterations); plaintext server copy removed on /vault upload.`,
+    source: 'src/utils/cryptoVault.js & backend worker',
+  },
+  {
+    id: 'C-07',
+    claim: `Queue bounds (${LIMITS.activeWorkers} active + ${LIMITS.maxQueuePending} pending) and ${LIMITS.maxUploadMb} MB / ${LIMITS.maxDimensionLabel} limits`,
+    status: 'Verified',
+    scope: `Returns HTTP 429 (Retry-After: ${LIMITS.retryAfterSeconds}s) when saturated; HTTP 409 prevents silent CPU downgrade from Hard Mode.`,
+    source: 'app/config.py & /api/capabilities',
+  },
+  {
+    id: 'C-08',
+    claim: 'Total or permanent immunity against AI scrapers',
+    status: 'Not Claimed',
+    scope: 'Varman raises computational friction only; adaptive attackers may defeat perturbations.',
+    source: 'AWCD Section 1',
+  },
+  {
+    id: 'C-09',
+    claim: 'Biometric evasion benchmarks for CPU Fast Mode',
+    status: 'Not Claimed',
+    scope: 'Free-tier HF Space runs CPU Fast Mode only and has not been evaluated on the 150-pair LFW Q50 benchmark.',
+    source: 'AWCD Section 1 & 4.2',
+  },
+  {
+    id: 'C-10',
+    claim: 'Coverage of commercial cloud face APIs or external detectors',
+    status: 'Not Claimed',
+    scope: 'Not tested against AWS Rekognition, Azure Face, Face++, MTCNN, or RetinaFace.',
+    source: 'AWCD Section 1 & 4.3',
+  },
+];
+
+export const PUBLISHED_LIMITATIONS = [
+  'Free-tier Hugging Face Space runs CPU Fast Mode only (Hard Mode F5 requires a server CUDA GPU).',
+  'No testing against commercial cloud face APIs (AWS Rekognition, Azure Face, Face++), external detectors (MTCNN/RetinaFace), or adaptive attackers.',
+  '10-sample F5 visual review at 100% zoom recorded 5 slight and 5 clear micro-texture ratings.',
+  'Images larger than 512×512 px experience non-8 px-aligned context crop phase shift.',
+  `Face yaw beyond ${LIMITS.maxYawDegrees}° reduces YuNet 5-point landmark accuracy.`,
+  'Ephemeral free Space disk resets across container restarts; forgotten-password resets change the derived vault key and cannot decrypt previously sealed blobs.',
+];
+
+export const CONFIG_MATRIX = {
+  frontend: [
+    {
+      item: 'API Base URL',
+      key: 'VITE_API_URL (.env.local / Vercel)',
+      value: 'Unset → /api',
+      notes: 'Normalized by src/api.js to end in /api. Production points to https://shadowkagenou-varman.hf.space.',
+    },
+    {
+      item: 'Dev Proxy',
+      key: 'vite.config.js (server.proxy)',
+      value: '/api → http://127.0.0.1:8000',
+      notes: 'Used by npm run dev (5173) and npm run preview (3000) to avoid CORS/IPv6 delays locally.',
+    },
+    {
+      item: 'SPA Rewrite',
+      key: 'vercel.json',
+      value: '/(.*) → /index.html',
+      notes: 'Supports client-side routes (/spec, /awcd, /docs, /forgot-password, /upload) on Vercel.',
+    },
+    {
+      item: 'Container Build',
+      key: 'Dockerfile',
+      value: 'node:20-alpine · port 3000',
+      notes: 'Runs npm ci, npm run build, and npm run preview -- --host 0.0.0.0 --port 3000.',
+    },
+    {
+      item: 'Package Scripts',
+      key: 'package.json',
+      value: 'dev, build, lint, check:claims, preview',
+      notes: 'React 19.2.5, Vite 8.0.10, React Router 7.18.0, Axios 1.16.0, Lucide React 1.20.0, OGL 1.0.11.',
+    },
+    {
+      item: 'Linting',
+      key: 'eslint.config.js',
+      value: 'ESLint 10 flat config',
+      notes: 'no-unused-vars error (ignores ^React$ and ^_); set-state-in-effect & exhaustive-deps disabled.',
+    },
+  ],
+  backendEnv: [
+    {
+      key: 'DATABASE_URL',
+      defaultValue: 'sqlite+aiosqlite:///./varman.db',
+      impact: 'Async DB backend (sqlite+aiosqlite, postgresql+asyncpg, mysql+aiomysql).',
+    },
+    {
+      key: 'JWT_SECRET / JWT_ALGORITHM',
+      defaultValue: '"" / HS256',
+      impact: 'Signs JWTs (ACCESS_TOKEN_EXPIRE_MINUTES=60) and HMAC-SHA256 OTP hashes.',
+    },
+    {
+      key: 'CORS_ORIGINS',
+      defaultValue: 'localhost + varman-frontend.vercel.app',
+      impact: 'Must include deployed frontend origin for browser OPTIONS preflight and API calls.',
+    },
+    {
+      key: 'EMAIL_PROVIDER / BREVO_API_KEY / EMAIL_FROM',
+      defaultValue: '""',
+      impact: 'Brevo HTTPS (443) required on HF Spaces because outbound SMTP ports 25/465/587 are blocked.',
+    },
+    {
+      key: 'SMTP_HOST / PORT / USER / PASSWORD / FROM',
+      defaultValue: 'smtp.gmail.com / 587 / ""',
+      impact: 'SMTP fallback (SMTP_SSL on 465, STARTTLS otherwise).',
+    },
+    {
+      key: 'APP_ENV / DEV_PRINT_OTP',
+      defaultValue: 'production / False',
+      impact: 'Production never logs OTPs; unconfigured email returns HTTP 503 "Email service not configured".',
+    },
+    {
+      key: 'REVEAL_UNREGISTERED_EMAIL',
+      defaultValue: 'True (false in HF Space)',
+      impact: 'Controls uniform 200 / normalized 400 responses vs. detailed dev hints on /forgot-password/*.',
+    },
+    {
+      key: 'MAX_UPLOAD_FILES / BYTES / EXTENSIONS',
+      defaultValue: '10 / 15728640 / jpg,jpeg,png,webp',
+      impact: 'Enforced on POST /api/images/protect and echoed in UploadPage copy.',
+    },
+    {
+      key: 'DEVICE / DEFAULT_PRESET / CV2 / ONNX_THREADS',
+      defaultValue: 'cpu / Balanced / 1 / 1',
+      impact: 'Drives /api/capabilities gpu_available flag and Fast Mode execution.',
+    },
+  ],
+  apiRoutes: [
+    { method: 'GET', path: '/, /health', caller: 'Ops / checks', purpose: 'Online status ({"status":"ok","service":"varman"})' },
+    { method: 'GET', path: '/api/capabilities (/capabilities)', caller: 'UploadPage', purpose: 'Fail-closed GPU/Fast/Hard gating, presets, queue depth' },
+    { method: 'POST', path: '/api/auth/register, /api/auth/login', caller: 'AuthContext', purpose: 'Account creation & OAuth2 form login returning JWT + vault_salt' },
+    { method: 'GET', path: '/api/auth/me', caller: 'AuthContext', purpose: 'Session hydration (15s AbortController timeout)' },
+    { method: 'POST', path: '/api/auth/forgot-password/request', caller: 'AuthPage', purpose: 'Generate & email 6-digit OTP; retire prior unused OTPs' },
+    { method: 'POST', path: '/api/auth/forgot-password/verify-otp', caller: 'AuthPage', purpose: 'Non-consuming 6-digit OTP verification (5-attempt lockout)' },
+    { method: 'POST', path: '/api/auth/forgot-password/reset', caller: 'AuthPage', purpose: 'Reset bcrypt hash & consume open OTPs' },
+    { method: 'DELETE', path: '/api/auth/terminate-account', caller: 'Sidebar', purpose: 'Delete user account & storage directory' },
+    { method: 'POST', path: '/api/images/protect', caller: 'UploadPage', purpose: 'Enqueue job (202 accepted, 409 CPU consent, 429 queue full)' },
+    { method: 'POST', path: '/api/images/cancel/{image_id}', caller: 'UploadPage', purpose: 'Cooperative job cancellation' },
+    { method: 'GET', path: '/api/images/status/{image_id}', caller: 'UploadPage', purpose: 'Poll progress & protection metrics' },
+    { method: 'GET', path: '/api/images/list', caller: 'Dashboard, Gallery', purpose: 'List user-scoped assets & seal flags' },
+    { method: 'GET', path: '/api/images/download/{image_id}', caller: 'Upload, Gallery, SecureImage', purpose: 'Download plaintext PNG (pre-seal) or encrypted vault blob' },
+    { method: 'POST', path: '/api/images/{image_id}/vault', caller: 'UploadPage', purpose: 'Upload browser ciphertext & delete server plaintext PNG' },
+    { method: 'DELETE', path: '/api/images/{id}, /api/images/purge-all', caller: 'Gallery, Sidebar', purpose: 'Delete single or all assets' },
+    { method: 'GET', path: '/api/analytics/summary', caller: 'DashboardPage', purpose: 'Aggregated SSIM, PSNR, compute time & storage bytes' },
+  ],
+  deployments: [
+    {
+      target: 'Varman-frontend → Vercel',
+      source: 'main branch (Varman-frontend)',
+      notes: 'Auto-deploys to https://varman-frontend.vercel.app. Sync release/v4.0.0 only when intentionally backporting fixes.',
+    },
+    {
+      target: 'Varman-backend → GitHub',
+      source: 'main branch (varman-backend)',
+      notes: `Authoritative backend source and pytest suite (${TEST_SUITE.backendPassed} passed).`,
+    },
+    {
+      target: 'Varman-HF-Deploy → Hugging Face Space',
+      source: 'ShadowKagenou/Varman (cpu-basic)',
+      notes: 'Git HTTPS passwords are deprecated; deploy atomically via HfApi().create_commit with Write token and verify RUNNING state.',
+    },
+  ],
+};

@@ -736,6 +736,7 @@ const LandingPage = () => {
             <a href="#architecture" className="hover:text-emerald-700 transition-colors">Pipeline</a>
             <Link to="/spec" className="hover:text-emerald-700 transition-colors">Engine Spec</Link>
             <Link to="/spec#privacy" className="hover:text-emerald-700 transition-colors">Privacy Spec</Link>
+            <Link to="/awcd" className="hover:text-emerald-700 transition-colors">AWCD Docs</Link>
             <Link to="/login" className="hover:text-emerald-700 transition-colors">Sign In</Link>
             <Link to="/forgot-password" className="hover:text-emerald-700 transition-colors">Account Recovery</Link>
           </nav>

@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorHandler';
 import { AuthContext } from '../context/AuthContext';
 import api from '../api';
-import { Shield, LayoutDashboard, Folder, FileText, Power, ChevronDown, Trash2, UserX } from 'lucide-react';
+import { Shield, LayoutDashboard, Folder, FileText, BookOpen, Power, ChevronDown, Trash2, UserX } from 'lucide-react';
 
 const Sidebar = () => {
   const { user, logout } = useContext(AuthContext);
@@ -129,6 +129,11 @@ const Sidebar = () => {
         <NavLink to="/spec" className={getLinkClass}>
           <FileText className="w-4 h-4" />
           <span>Engine &amp; Privacy Spec</span>
+        </NavLink>
+
+        <NavLink to="/awcd" className={getLinkClass}>
+          <BookOpen className="w-4 h-4" />
+          <span>AWCD Docs</span>
         </NavLink>
       </nav>
 
