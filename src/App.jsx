@@ -5,18 +5,26 @@ import { Toaster } from 'react-hot-toast';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import LandingPage from './pages/LandingPage';
-import AuthPage from './pages/AuthPage';
-import DashboardPage from './pages/DashboardPage';
-import UploadPage from './pages/UploadPage';
-import GalleryPage from './pages/GalleryPage';
-import EngineSpecPage from './pages/EngineSpecPage';
 import ErrorBoundary from './components/ErrorBoundary';
 
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const UploadPage = lazy(() => import('./pages/UploadPage'));
+const GalleryPage = lazy(() => import('./pages/GalleryPage'));
+const EngineSpecPage = lazy(() => import('./pages/EngineSpecPage'));
 const AwcdPage = lazy(() => import('./pages/AwcdPage'));
+
+const RouteFallback = ({ label = 'Loading Varman...', fullScreen = true }) => (
+  <div
+    className={`${fullScreen ? 'min-h-screen' : 'min-h-[calc(100vh-64px)]'} bg-slate-50 flex items-center justify-center text-slate-700 font-mono text-xs`}
+  >
+    {label}
+  </div>
+);
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
-  if (loading) return <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-700 font-mono text-xs">Verifying Authentication...</div>;
+  if (loading) return <RouteFallback label="Verifying Authentication..." />;
   if (!user) return <Navigate to="/login" replace />;
   return (
     <>
@@ -24,7 +32,9 @@ const ProtectedRoute = ({ children }) => {
       <div className="app-container">
         <Sidebar />
         <div className="flex-1 md:pl-64 min-h-[calc(100vh-64px)] w-full relative">
-          {children}
+          <Suspense fallback={<RouteFallback label="Loading Workspace..." fullScreen={false} />}>
+            {children}
+          </Suspense>
         </div>
       </div>
     </>
@@ -35,21 +45,56 @@ const AppRoutes = () => {
   const { user, loading } = useContext(AuthContext);
 
   if (loading) {
-    return <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-700 font-mono text-xs">Initializing Varman...</div>;
+    return <RouteFallback label="Initializing Varman..." />;
   }
 
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<AuthPage />} />
-      <Route path="/register" element={<AuthPage initialMode="register" />} />
-      <Route path="/signup" element={<AuthPage initialMode="register" />} />
-      <Route path="/forgot-password" element={<AuthPage initialMode="forgot" />} />
-      <Route path="/spec" element={<EngineSpecPage />} />
+      <Route
+        path="/login"
+        element={
+          <Suspense fallback={<RouteFallback label="Loading Sign In..." />}>
+            <AuthPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <Suspense fallback={<RouteFallback label="Loading Registration..." />}>
+            <AuthPage initialMode="register" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <Suspense fallback={<RouteFallback label="Loading Registration..." />}>
+            <AuthPage initialMode="register" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={
+          <Suspense fallback={<RouteFallback label="Loading Account Recovery..." />}>
+            <AuthPage initialMode="forgot" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/spec"
+        element={
+          <Suspense fallback={<RouteFallback label="Loading Engine Spec..." />}>
+            <EngineSpecPage />
+          </Suspense>
+        }
+      />
       <Route
         path="/awcd"
         element={
-          <Suspense fallback={<div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-700 font-mono text-xs">Loading AWCD Documentation...</div>}>
+          <Suspense fallback={<RouteFallback label="Loading AWCD Documentation..." />}>
             <AwcdPage />
           </Suspense>
         }

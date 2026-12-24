@@ -90,13 +90,13 @@ sequenceDiagram
 | Route | Component | Access | Key Responsibilities |
 | :--- | :--- | :--- | :--- |
 | `/` | `LandingPage` | Public | Hero + `HeroDemoCard` simulator, `#create-account` direct registration, `#modes` (`Fast` vs `F5`), `#architecture` (4 stages), `#privacy` summary, 3-column comparison matrix, CTA banner, and navigation footer |
-| `/login`, `/register`, `/signup` | `AuthPage` | Public | Sign In / Create Account tabs, `"Remember this Device"`, normalized email submission |
-| `/forgot-password` | `AuthPage` | Public | 3-step OTP recovery (`1. Request Code`, `2. Verify Email`, `3. New Password`), accurate `503` copy, vault warning |
-| `/spec` | `EngineSpecPage` | Public | 150-pair LFW Q50 benchmark table, Phase 2 CPU telemetry, parity/queue/VRAM cards, honest limitations, `#privacy` lifecycle, 4 runtime guardrail stages |
+| `/login`, `/register`, `/signup` | `AuthPage` (lazy-loaded) | Public | Sign In / Create Account tabs, `"Remember this Device"`, normalized email submission; lazy-loads `WebThreads` WebGL backdrop |
+| `/forgot-password` | `AuthPage` (lazy-loaded) | Public | 3-step OTP recovery (`1. Request Code`, `2. Verify Email`, `3. New Password`), accurate `503` copy, vault warning |
+| `/spec` | `EngineSpecPage` (lazy-loaded) | Public | 150-pair LFW Q50 benchmark table, Phase 2 CPU telemetry, parity/queue/VRAM cards, honest limitations, `#privacy` lifecycle, 4 runtime guardrail stages |
 | `/awcd` (`/docs` redirect) | `AwcdPage` (lazy-loaded) | Public | Interactive AWCD reference (`Working Flow`, `Claims Registry`, `Config Matrix`, `Simulator Calibration`) pulling directly from `src/data/varmanSpec.js` with `?tab=` deep-linking and live filters |
-| `/dashboard` | `DashboardPage` | Protected | Onboarding banner, `/api/analytics/summary` KPI cards, honest visual-heuristic framing (`Y-NPR`), `AES-256-GCM` sealing card, status-accurate recent operations |
-| `/upload` | `UploadPage` | Protected | Drag-and-drop upload (`15 MB`, `4,096 px / 16.7 MP`), privacy guarantee card, `/api/capabilities` fail-closed gating, `HTTP 409` consent modal, cooperative cancel, vault sealing badge, `ImageCompare` |
-| `/gallery` | `GalleryPage` | Protected | Vault gallery (`SecureImage` + IndexedDB), `AES-256-GCM` vs `Unsealed` badges, search (`?q=`), filter/sort, single & bulk delete confirmation |
+| `/dashboard` | `DashboardPage` (lazy-loaded) | Protected | Onboarding banner, `/api/analytics/summary` KPI cards, honest visual-heuristic framing (`Y-NPR`), `AES-256-GCM` sealing card, status-accurate recent operations |
+| `/upload` | `UploadPage` (lazy-loaded) | Protected | Drag-and-drop upload (`15 MB`, `4,096 px / 16.7 MP`), privacy guarantee card, `/api/capabilities` fail-closed gating, `HTTP 409` consent modal, cooperative cancel, vault sealing badge, `ImageCompare` |
+| `/gallery` | `GalleryPage` (lazy-loaded) | Protected | Vault gallery (`SecureImage` + IndexedDB), `AES-256-GCM` vs `Unsealed` badges, search (`?q=`), filter/sort, single & bulk delete confirmation |
 
 Core shared modules:
 - `src/api.js`: Normalizes `VITE_API_URL` (default `/api`, always ending in `/api`), injects `Authorization: Bearer <token>`, clears stale token on `401` without forcing redirect on public pages.
@@ -229,8 +229,9 @@ Measured across 3 sample portraits (`benchmarks/phase2_results.json`) vs. runtim
    - Wired into `package.json` (`"check:claims": "node scripts/check-claims.mjs"`) to run alongside `npm run lint` and `npm run build`. Validates `src/data/varmanSpec.js` mathematical invariants (F5 model/held-out means, Fast preset bounds, PBKDF2/upload limits, positive test counts), required spec imports across the 5 core consumer files, banned overclaims / stale metric strings / stale `<N> Tests Passing` counts, and secret/email/local-path hygiene across `src/`, `index.html`, `README.md`, and `docs/`.
 3. **Dedicated In-App `/awcd` (and `/docs` Redirect) Route — Lazy-Loaded — Implemented:**
    - Added `src/pages/AwcdPage.jsx` via `React.lazy` + `Suspense` in `src/App.jsx`, rendering interactive tabs (`Working Flow`, `Claims Registry`, `Config Matrix`, `Simulator Calibration`) with `?tab=` deep-linking, keyboard navigation, live search/filters, and an interactive slider band tester backed directly by `src/data/varmanSpec.js`. Linked from `Navbar.jsx`, `Sidebar.jsx`, `LandingPage.jsx` footer, and `EngineSpecPage.jsx`, with `docs/AWCD.md` kept as the Markdown mirror and `AwcdPage.jsx` added to `SPEC_CONSUMERS` in `scripts/check-claims.mjs`.
-4. **Code-Split Heavy Routes & WebGL Background (`React.lazy`):**
-   - Vite currently emits one `552.48 kB` JS bundle (above the `500 kB` warning), and `/login` briefly timed out on initial `load` while initializing `WebThreads`. Lazy-loading `EngineSpecPage`, `DashboardPage`, `UploadPage`, `GalleryPage`, `AuthPage`, and `WebThreads` speeds up first paint and keeps interactive docs/simulations zero-cost on routes that don't need them.
+4. **Code-Split Heavy Routes & WebGL Background (`React.lazy`) — Implemented:**
+   - Lazy-loaded `AuthPage`, `DashboardPage`, `UploadPage`, `GalleryPage`, `EngineSpecPage`, and `AwcdPage` in `src/App.jsx` (keeping `LandingPage` eager for fast first paint, and scoping protected route `Suspense` inside `ProtectedRoute` so `Navbar`/`Sidebar` stay mounted during workspace navigation) and lazy-loaded `WebThreads` (`ogl`) inside `AuthPage.jsx` with `<Suspense fallback={null}>`.
+   - Entry chunk `index-*.js` dropped from `576.22 kB` (`169.19 kB` gzip) to `406.51 kB` (`128.82 kB` gzip) with zero Vite chunk-size warnings (`WebThreads` `51.10 kB`, `AwcdPage` `42.05 kB`, `EngineSpecPage` `34.51 kB`, `UploadPage` `32.49 kB`, `AuthPage` `20.70 kB`, `DashboardPage` `17.56 kB`, `GalleryPage` `15.37 kB`).
 5. **Upgrade `HeroDemoCard` with a Zero-Upload Local Photo Sandbox:**
    - Allow visitors to drop a sample portrait (or their own image processed **100% locally** via HTML5 `<canvas>` 8×8 DCT / JPEG re-encoding — zero network upload) to preview visual SSIM/PSNR/X-Ray delta alongside an interactive **Privacy Lifecycle Stepper** (`Upload → Protect → os.remove → PBKDF2/AES-256-GCM → Server Deletes PNG`).
 6. **Add GitHub Actions Checks & HF Auto-Sync:**

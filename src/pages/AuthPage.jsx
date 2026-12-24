@@ -1,10 +1,11 @@
-import { useState, useEffect, useContext } from 'react';
+import { Suspense, lazy, useState, useEffect, useContext } from 'react';
 import { Navigate, Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorHandler';
-import WebThreads from '../components/WebThreads/WebThreads';
+
+const WebThreads = lazy(() => import('../components/WebThreads/WebThreads'));
 import {
   Shield,
   Lock,
@@ -277,22 +278,24 @@ const AuthPage = ({ initialMode = 'login' }) => {
     <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center font-sans overflow-hidden relative w-full selection:bg-emerald-100 selection:text-emerald-900">
       {/* ── React Bits WebThreads Background ─────────────────────────────── */}
       <div className="absolute inset-0 z-0 opacity-80 pointer-events-auto">
-        <WebThreads
-          color1="#059669"
-          color2="#10b981"
-          color3="#0f172a"
-          speed={0.25}
-          threadCount={7}
-          frequency={4.5}
-          spread={0.22}
-          glow={0.03}
-          falloff={0.65}
-          thickness={1.2}
-          brightness={0.7}
-          opacity={0.85}
-          mouseInteraction={true}
-          mouseStrength={0.4}
-        />
+        <Suspense fallback={null}>
+          <WebThreads
+            color1="#059669"
+            color2="#10b981"
+            color3="#0f172a"
+            speed={0.25}
+            threadCount={7}
+            frequency={4.5}
+            spread={0.22}
+            glow={0.03}
+            falloff={0.65}
+            thickness={1.2}
+            brightness={0.7}
+            opacity={0.85}
+            mouseInteraction={true}
+            mouseStrength={0.4}
+          />
+        </Suspense>
       </div>
 
       {/* Grid Overlay */}
