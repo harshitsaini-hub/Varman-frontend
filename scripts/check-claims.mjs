@@ -21,6 +21,7 @@ import {
   FAST_PRESETS,
   FAST_PRESET_LIST,
   LIMITS,
+  PRIVACY_LIFECYCLE_STEPS,
   SIMULATION_STAGES,
   SIMULATOR_CALIBRATION,
   TEST_SUITE,
@@ -197,6 +198,9 @@ function checkSpecInvariants() {
     SIMULATOR_CALIBRATION.scanStagesMs.length !== SIMULATION_STAGES.hard.length
   ) {
     fail('spec', 'SIMULATOR_CALIBRATION.scanStagesMs length must match SIMULATION_STAGES fast/hard lists');
+  }
+  if (!(Array.isArray(PRIVACY_LIFECYCLE_STEPS) && PRIVACY_LIFECYCLE_STEPS.length === 5)) {
+    fail('spec', 'PRIVACY_LIFECYCLE_STEPS must contain exactly 5 steps');
   }
 }
 

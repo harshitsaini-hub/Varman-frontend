@@ -597,3 +597,36 @@ export const CONFIG_MATRIX = {
     },
   ],
 };
+
+export const PRIVACY_LIFECYCLE_STEPS = [
+  {
+    id: 'upload',
+    step: '01',
+    label: 'Upload',
+    detail: `TLS multipart upload validated server-side (≤${LIMITS.maxUploadMb} MB, ≤${LIMITS.maxDimensionLabel}, ${LIMITS.allowedFormatsLabel}).`,
+  },
+  {
+    id: 'protect',
+    step: '02',
+    label: 'Protect',
+    detail: 'Queued worker runs Fast Mode (CPU ONNX) or Hard Mode F5 (CUDA GPU only; HTTP 409 prevents silent downgrade).',
+  },
+  {
+    id: 'unlink',
+    step: '03',
+    label: 'os.remove',
+    detail: 'Worker immediately unlinks the raw original upload on completion, error, timeout, or cooperative cancel.',
+  },
+  {
+    id: 'seal',
+    step: '04',
+    label: `${VAULT_CRYPTO.kdf} / ${VAULT_CRYPTO.cipher}`,
+    detail: `Browser derives key (${VAULT_CRYPTO.pbkdf2IterationsLabel} ${VAULT_CRYPTO.hash} iters, 32-byte salt) and encrypts with a random ${VAULT_CRYPTO.ivBytes}-byte IV.`,
+  },
+  {
+    id: 'purge',
+    step: '05',
+    label: 'Server Deletes PNG',
+    detail: 'POST /api/images/{id}/vault stores browser ciphertext and deletes the server plaintext PNG copy.',
+  },
+];

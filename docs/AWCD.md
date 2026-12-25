@@ -159,7 +159,9 @@ Measured across 3 sample portraits (`benchmarks/phase2_results.json`) vs. runtim
   - Deterministic 6×6 `DCT_CELLS` grid (no `Math.random()` during render).
   - Interactive 5 YuNet anchor keypoints (`Right Eye`, `Left Eye`, `Nose Tip`, `Right Mouth`, `Left Mouth`) with `r="11"` transparent hit targets for smooth hover inspection.
   - **`Simulate Run`** button (or viewport click) steps through 4 pipeline stages at `[320, 680, 1080, 1460] ms` with laser scan sweep and `F5` step counter (`1 → 13 → 25/25`).
-- **View Modes:** `Original` (zero shift, `SSIM 1.000`), `Protected` (vectors + X-Ray Lens + SSIM badge), `AI / Q50 View` (shows `150-LFW Q50 Model Flip Rates` bar panel in `F5`, or honest heuristic disclaimer in CPU Fast Mode).
+- **View Modes:** `Original` (zero shift, `SSIM 1.000`), `Protected` (vectors + X-Ray Lens + SSIM badge), `AI / Q50 View` (shows `150-LFW Q50 Model Flip Rates` bar panel in `F5`, honest heuristic disclaimer in CPU Fast Mode, or full 14× signed `|ΔY|` heatmap in `Local Photo Sandbox`).
+- **Zero-Upload Local Photo Sandbox (`src/utils/localSandbox.js`):** Lazy-loaded via dynamic `import()` when visitors switch to `Local Photo Sandbox`, drop/pick a local `JPEG/PNG/WebP` (`≤15 MB`), or click **Load Sample Portrait**. Processes pixels strictly in browser memory via HTML5 `<canvas>` 8×8 Y-channel mid-frequency DCT perturbation (plus browser `JPEG Q50–Q95` round-trip in `F5` mode), computes live luminance SSIM / PSNR / max `|ΔY|`, renders a 14× amplified signed `|ΔY|` X-Ray Lens, and revokes object URLs on clear/unmount.
+- **Privacy Lifecycle Stepper (`PRIVACY_LIFECYCLE_STEPS`):** Interactive 5-step bar (`01 Upload → 02 Protect → 03 os.remove → 04 PBKDF2/AES-256-GCM → 05 Server Deletes PNG`) sourced from `src/data/varmanSpec.js` with manual click and **Trace Steps** playback.
 
 ---
 
@@ -232,8 +234,8 @@ Measured across 3 sample portraits (`benchmarks/phase2_results.json`) vs. runtim
 4. **Code-Split Heavy Routes & WebGL Background (`React.lazy`) — Implemented:**
    - Lazy-loaded `AuthPage`, `DashboardPage`, `UploadPage`, `GalleryPage`, `EngineSpecPage`, and `AwcdPage` in `src/App.jsx` (keeping `LandingPage` eager for fast first paint, and scoping protected route `Suspense` inside `ProtectedRoute` so `Navbar`/`Sidebar` stay mounted during workspace navigation) and lazy-loaded `WebThreads` (`ogl`) inside `AuthPage.jsx` with `<Suspense fallback={null}>`.
    - Entry chunk `index-*.js` dropped from `576.22 kB` (`169.19 kB` gzip) to `406.51 kB` (`128.82 kB` gzip) with zero Vite chunk-size warnings (`WebThreads` `51.10 kB`, `AwcdPage` `42.05 kB`, `EngineSpecPage` `34.51 kB`, `UploadPage` `32.49 kB`, `AuthPage` `20.70 kB`, `DashboardPage` `17.56 kB`, `GalleryPage` `15.37 kB`).
-5. **Upgrade `HeroDemoCard` with a Zero-Upload Local Photo Sandbox:**
-   - Allow visitors to drop a sample portrait (or their own image processed **100% locally** via HTML5 `<canvas>` 8×8 DCT / JPEG re-encoding — zero network upload) to preview visual SSIM/PSNR/X-Ray delta alongside an interactive **Privacy Lifecycle Stepper** (`Upload → Protect → os.remove → PBKDF2/AES-256-GCM → Server Deletes PNG`).
+5. **Upgrade `HeroDemoCard` with a Zero-Upload Local Photo Sandbox — Implemented:**
+   - Added a `Local Photo Sandbox` mode in `HeroDemoCard.jsx` backed by lazy-loaded `src/utils/localSandbox.js` (zero network upload, dynamic `import()`, built-in Canvas sample portrait, drag-and-drop/file picker `≤15 MB`, real 8×8 Y-channel DCT + optional JPEG `Q50–Q95` round-trip, live luminance SSIM/PSNR/max `|ΔY|`, and 14× signed `|ΔY|` X-Ray Lens) alongside the interactive 5-step **Privacy Lifecycle Stepper** sourced from `PRIVACY_LIFECYCLE_STEPS` in `src/data/varmanSpec.js` and verified in `scripts/check-claims.mjs`.
 6. **Add GitHub Actions Checks & HF Auto-Sync:**
    - In `Varman-frontend`, run `npm ci && npm run lint && npm run check:claims && npm run build` on every push/PR.
    - In `Varman-backend`, add an optional `deploy-hf-space.yml` workflow using a GitHub Actions `HF_TOKEN` secret so `main` pushes sync runtime files to `ShadowKagenou/Varman` without manual local token uploads.

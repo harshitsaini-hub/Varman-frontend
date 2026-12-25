@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   FAST_PRESET_LIST,
   F5_BENCHMARK,
+  LIMITS,
+  PRIVACY_LIFECYCLE_STEPS,
   SIMULATION_STAGES,
   VARMAN_VERSION,
 } from '../data/varmanSpec';
@@ -20,6 +22,10 @@ import {
   Sparkles,
   ArrowRight,
   Info,
+  Upload,
+  Lock,
+  Image as ImageIcon,
+  X,
 } from 'lucide-react';
 
 // Anchor measurements derived from the shared v4.0 spec (src/data/varmanSpec.js)
@@ -116,10 +122,14 @@ function mapLevelToPreset(level) {
   return 'Balanced';
 }
 
+const ALLOWED_SANDBOX_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const SHORT_LIFECYCLE_LABELS = ['Upload', 'Protect', 'os.remove', 'AES Seal', 'Del PNG'];
+
 const HeroDemoCard = () => {
   const uid = useId().replace(/:/g, '');
   const xrayClipId = `varman-xray-lens-${uid}`;
   const maskGradId = `f5-feather-mask-${uid}`;
+  const [cardMode, setCardMode] = useState('topology'); // 'topology' | 'sandbox'
   const [preset, setPreset] = useState('Balanced'); // 'Light' | 'Balanced' | 'Aggressive' | 'F5'
   const [viewMode, setViewMode] = useState('protected'); // 'original' | 'protected' | 'ai_view'
   const [disruptionLevel, setDisruptionLevel] = useState(65); // 0..100 for Fast Mode
@@ -129,12 +139,37 @@ const HeroDemoCard = () => {
   const [scanActive, setScanActive] = useState(false);
   const [scanStageIdx, setScanStageIdx] = useState(0);
   const [pgdStep, setPgdStep] = useState(25);
-  const [pointer, setPointer] = useState({ x: 0, y: 0, svgX: 140, svgY: 105, inside: false });
+  const [pointer, setPointer] = useState({
+    x: 0,
+    y: 0,
+    svgX: 140,
+    svgY: 105,
+    pctX: 50,
+    pctY: 50,
+    inside: false,
+  });
+
+  // Zero-upload local photo sandbox state
+  const [sandboxSourceUrl, setSandboxSourceUrl] = useState(null);
+  const [sandboxSourceLabel, setSandboxSourceLabel] = useState('');
+  const [sandboxResult, setSandboxResult] = useState(null);
+  const [sandboxBusy, setSandboxBusy] = useState(false);
+  const [sandboxError, setSandboxError] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
+
+  // Interactive Privacy Lifecycle Stepper state
+  const [lifecycleIdx, setLifecycleIdx] = useState(0);
+  const [lifecyclePlaying, setLifecyclePlaying] = useState(false);
 
   const viewportRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const objectUrlRef = useRef(null);
   const timersRef = useRef([]);
+  const lifecycleTimerRef = useRef(null);
 
   const isHardMode = preset === 'F5';
+  const isSandboxMode = cardMode === 'sandbox';
+  const fastMetrics = interpolateFastMetrics(disruptionLevel);
   const presetLevels = {
     Light: 30,
     Balanced: 65,
@@ -146,9 +181,127 @@ const HeroDemoCard = () => {
     timersRef.current = [];
   };
 
+  const clearLifecycleTimer = () => {
+    if (lifecycleTimerRef.current) {
+      clearInterval(lifecycleTimerRef.current);
+      lifecycleTimerRef.current = null;
+    }
+  };
+
+  const revokeObjectUrl = () => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+  };
+
   useEffect(() => {
-    return () => clearRunTimers();
+    return () => {
+      clearRunTimers();
+      clearLifecycleTimer();
+      revokeObjectUrl();
+    };
   }, []);
+
+  // Process local sandbox image inside browser memory whenever inputs change
+  useEffect(() => {
+    if (!sandboxSourceUrl) return undefined;
+    let cancelled = false;
+    setSandboxBusy(true);
+    setSandboxError('');
+
+    import('../utils/localSandbox')
+      .then(({ processLocalSandboxImage }) =>
+        processLocalSandboxImage(sandboxSourceUrl, {
+          mode: isHardMode ? 'hard' : 'fast',
+          dctStrength: Number(fastMetrics.dctStrength),
+          jpegQuality,
+        })
+      )
+      .then((res) => {
+        if (!cancelled) {
+          setSandboxResult(res);
+          setSandboxBusy(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSandboxError('Could not process this image locally in the browser.');
+          setSandboxBusy(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sandboxSourceUrl, isHardMode, fastMetrics.dctStrength, jpegQuality]);
+
+  const handleLoadSamplePortrait = async () => {
+    setSandboxError('');
+    setSandboxBusy(true);
+    try {
+      const { generateSamplePortraitDataUrl } = await import('../utils/localSandbox');
+      revokeObjectUrl();
+      setCardMode('sandbox');
+      setSandboxSourceUrl(generateSamplePortraitDataUrl());
+      setSandboxSourceLabel('Sample Portrait');
+      if (viewMode === 'original') setViewMode('protected');
+    } catch {
+      setSandboxError('Failed to initialize the local sample portrait.');
+      setSandboxBusy(false);
+    }
+  };
+
+  const handleLocalFile = (file) => {
+    if (!file) return;
+    if (!ALLOWED_SANDBOX_TYPES.has(file.type)) {
+      setSandboxError(`Unsupported file type. Use ${LIMITS.allowedFormatsLabel}.`);
+      return;
+    }
+    if (file.size > LIMITS.maxUploadMb * 1024 * 1024) {
+      setSandboxError(`File exceeds ${LIMITS.maxUploadMb} MB preview limit.`);
+      return;
+    }
+    setSandboxError('');
+    revokeObjectUrl();
+    const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
+    setCardMode('sandbox');
+    setSandboxSourceUrl(url);
+    setSandboxSourceLabel(file.name.slice(0, 28));
+    if (viewMode === 'original') setViewMode('protected');
+  };
+
+  const handleResetSandbox = () => {
+    revokeObjectUrl();
+    setSandboxSourceUrl(null);
+    setSandboxSourceLabel('');
+    setSandboxResult(null);
+    setSandboxError('');
+    setSandboxBusy(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleToggleLifecyclePlay = () => {
+    if (lifecyclePlaying) {
+      clearLifecycleTimer();
+      setLifecyclePlaying(false);
+      return;
+    }
+    clearLifecycleTimer();
+    setLifecycleIdx(0);
+    setLifecyclePlaying(true);
+    let step = 0;
+    lifecycleTimerRef.current = setInterval(() => {
+      step += 1;
+      if (step >= PRIVACY_LIFECYCLE_STEPS.length) {
+        clearLifecycleTimer();
+        setLifecyclePlaying(false);
+      } else {
+        setLifecycleIdx(step);
+      }
+    }, 1150);
+  };
 
   const triggerPipelineRun = (targetHard = isHardMode) => {
     clearRunTimers();
@@ -180,10 +333,10 @@ const HeroDemoCard = () => {
     setPreset(selected);
     if (selected === 'F5') {
       setPgdStep(25);
-      triggerPipelineRun(true);
+      if (!isSandboxMode) triggerPipelineRun(true);
     } else {
       setDisruptionLevel(presetLevels[selected]);
-      triggerPipelineRun(false);
+      if (!isSandboxMode) triggerPipelineRun(false);
     }
   };
 
@@ -195,13 +348,15 @@ const HeroDemoCard = () => {
   const handleMouseMove = (e) => {
     if (!viewportRef.current) return;
     const rect = viewportRef.current.getBoundingClientRect();
-    const normX = (e.clientX - rect.left) / rect.width;
-    const normY = (e.clientY - rect.top) / rect.height;
+    const normX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const normY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
     setPointer({
       x: (normX - 0.5) * 18,
       y: (normY - 0.5) * 18,
-      svgX: Math.max(0, Math.min(280, normX * 280)),
-      svgY: Math.max(12, Math.min(198, 12 + normY * 186)),
+      svgX: normX * 280,
+      svgY: 12 + normY * 186,
+      pctX: normX * 100,
+      pctY: normY * 100,
       inside: true,
     });
   };
@@ -211,9 +366,25 @@ const HeroDemoCard = () => {
     setHoveredKeypoint(null);
   };
 
-  const fastMetrics = interpolateFastMetrics(disruptionLevel);
+  const handleViewportDragOver = (e) => {
+    e.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleViewportDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleViewportDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleLocalFile(file);
+  };
+
   const stages = isHardMode ? F5_PIPELINE_STAGES : FAST_PIPELINE_STAGES;
   const activeStageLabel = stages[scanStageIdx] || stages[0];
+  const activeLifecycleStep = PRIVACY_LIFECYCLE_STEPS[lifecycleIdx] || PRIVACY_LIFECYCLE_STEPS[0];
 
   // Visual geometric shift inside SVG: subtle micro-warp in Fast Mode, minimal spatial distortion + strong PGD field in F5
   const effectiveIntensity = isHardMode ? 0.85 : disruptionLevel / 100;
@@ -246,25 +417,77 @@ const HeroDemoCard = () => {
             </span>
           </div>
 
+          {isSandboxMode && sandboxSourceUrl ? (
+            <button
+              type="button"
+              onClick={handleResetSandbox}
+              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer shrink-0"
+              title="Clear local photo from browser memory"
+            >
+              <X className="w-3 h-3" />
+              <span>Clear</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => triggerPipelineRun(isHardMode)}
+              className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-sm active:scale-95"
+              title="Animate Varman protection pipeline"
+            >
+              {scanActive ? (
+                <>
+                  <RotateCcw className="w-3 h-3 text-emerald-400 animate-spin" />
+                  <span>Running</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3 h-3 text-emerald-400 fill-emerald-400" />
+                  <span>Simulate Run</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        {/* Mode Switch: Topology Simulator vs Zero-Upload Local Photo Sandbox */}
+        <div className="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-bold gap-1">
           <button
             type="button"
-            onClick={() => triggerPipelineRun(isHardMode)}
-            className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-sm active:scale-95"
-            title="Animate Varman protection pipeline"
+            onClick={() => setCardMode('topology')}
+            className={`py-1.5 px-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              !isSandboxMode
+                ? 'bg-white text-slate-900 shadow-sm border border-slate-200'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
-            {scanActive ? (
-              <>
-                <RotateCcw className="w-3 h-3 text-emerald-400 animate-spin" />
-                <span>Running</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-3 h-3 text-emerald-400 fill-emerald-400" />
-                <span>Simulate Run</span>
-              </>
-            )}
+            <Activity className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Topology Sim</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setCardMode('sandbox')}
+            className={`py-1.5 px-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              isSandboxMode
+                ? 'bg-white text-emerald-800 shadow-sm border border-emerald-200'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Local Photo Sandbox</span>
+            <span className="hidden sm:inline-block px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 text-[9px] font-mono border border-emerald-200">
+              0 Upload
+            </span>
           </button>
         </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          aria-label="Choose a local portrait image for browser-only DCT preview"
+          onChange={(e) => handleLocalFile(e.target.files?.[0])}
+        />
 
         {/* Preset Pills: 3 CPU Fast Mode presets + Hard Mode F5 */}
         <div className="grid grid-cols-4 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-semibold gap-1">
@@ -310,14 +533,141 @@ const HeroDemoCard = () => {
         </div>
       </div>
 
-      {/* Interactive Face Canvas Viewport */}
+      {/* Interactive Face Canvas Viewport / Zero-Upload Local Photo Sandbox */}
       <div
         ref={viewportRef}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        onClick={() => triggerPipelineRun(isHardMode)}
-        className="relative w-full aspect-[3/2] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center border border-slate-800 shadow-inner cursor-crosshair select-none"
+        onDragOver={handleViewportDragOver}
+        onDragLeave={handleViewportDragLeave}
+        onDrop={handleViewportDrop}
+        onClick={() => {
+          if (!isSandboxMode) triggerPipelineRun(isHardMode);
+        }}
+        className={`relative w-full aspect-[3/2] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center border shadow-inner select-none transition-colors cursor-crosshair ${
+          isDragging
+            ? 'border-emerald-400 ring-2 ring-emerald-400/60'
+            : 'border-slate-800'
+        }`}
       >
+        {isSandboxMode ? (
+          sandboxResult ? (
+            <>
+              <img
+                src={
+                  viewMode === 'original'
+                    ? sandboxResult.originalUrl
+                    : viewMode === 'ai_view'
+                      ? sandboxResult.heatmapUrl
+                      : sandboxResult.protectedUrl
+                }
+                alt={`Local browser sandbox ${viewMode} preview`}
+                className="w-full h-full object-contain pointer-events-none"
+                draggable={false}
+              />
+
+              {/* Real amplified |ΔY| X-Ray Lens under cursor */}
+              {xrayEnabled && pointer.inside && viewMode === 'protected' && (
+                <>
+                  <img
+                    src={sandboxResult.heatmapUrl}
+                    alt="Amplified luminance delta lens"
+                    className="w-full h-full object-contain absolute inset-0 pointer-events-none"
+                    style={{
+                      clipPath: `circle(36px at ${pointer.pctX}% ${pointer.pctY}%)`,
+                    }}
+                    draggable={false}
+                  />
+                  <div
+                    className="absolute w-[72px] h-[72px] rounded-full border border-emerald-300 border-dashed pointer-events-none -translate-x-1/2 -translate-y-1/2 shadow-[0_0_12px_rgba(16,185,129,0.35)]"
+                    style={{ left: `${pointer.pctX}%`, top: `${pointer.pctY}%` }}
+                  />
+                </>
+              )}
+
+              {/* HUD Top Left */}
+              <div className="absolute top-3 left-3 bg-slate-900/90 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-slate-700/70 flex items-center gap-2 text-[10px] font-mono text-white shadow-sm z-20">
+                <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
+                <span className="truncate max-w-[165px]">
+                  {sandboxBusy
+                    ? 'Computing local 8×8 DCT...'
+                    : `${sandboxSourceLabel || 'Local'} · ${sandboxResult.width}×${sandboxResult.height}`}
+                </span>
+              </div>
+
+              {/* HUD Top Right: X-Ray Toggle */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setXrayEnabled((prev) => !prev);
+                }}
+                className={`absolute top-3 right-3 backdrop-blur-md px-2.5 py-1 rounded-lg border text-[10px] font-mono flex items-center gap-1.5 cursor-pointer transition-colors z-20 ${
+                  xrayEnabled && viewMode === 'protected'
+                    ? 'bg-emerald-950/90 border-emerald-500/50 text-emerald-300'
+                    : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Scan className="w-3 h-3" />
+                <span>{xrayEnabled ? 'X-Ray: ON' : 'X-Ray: OFF'}</span>
+              </button>
+
+              {/* HUD Bottom Left */}
+              <div className="hidden sm:flex absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg border border-slate-800 text-[10px] font-mono text-emerald-300 items-center gap-1.5 z-20 pointer-events-none">
+                <span>Processed locally · 0 bytes uploaded</span>
+              </div>
+
+              {/* HUD Bottom Right */}
+              <div className="absolute bottom-3 right-3 bg-slate-900/90 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-slate-700/70 flex items-center gap-1.5 text-[10px] font-mono z-20">
+                {viewMode === 'original' ? (
+                  <span className="text-slate-300">Original (SSIM 1.000)</span>
+                ) : viewMode === 'ai_view' ? (
+                  <span className="text-emerald-300 font-bold">14× Signed |ΔY| Map</span>
+                ) : (
+                  <span className="text-emerald-400 font-bold">SSIM {sandboxResult.ssim}</span>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center text-center px-6 py-4 gap-3 z-10">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center">
+                <Upload className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-white">
+                  {sandboxBusy
+                    ? 'Processing image locally...'
+                    : 'Drop a photo here or load the built-in sample'}
+                </p>
+                <p className="text-[11px] text-slate-400 max-w-xs leading-relaxed">
+                  Runs HTML5 <code className="font-mono text-slate-300">&lt;canvas&gt;</code> 8×8 Y-DCT &amp; JPEG re-encoding strictly in your browser — zero network upload.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleLoadSamplePortrait}
+                  disabled={sandboxBusy}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer transition-colors disabled:opacity-60"
+                >
+                  Load Sample Portrait
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={sandboxBusy}
+                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60"
+                >
+                  Choose Local Photo
+                </button>
+              </div>
+              {sandboxError && (
+                <p className="text-[11px] text-rose-300 font-medium">{sandboxError}</p>
+              )}
+            </div>
+          )
+        ) : (
+        <>
         {/* Background Technical Grid */}
         <div
           className="absolute inset-0 opacity-20 pointer-events-none transition-transform duration-150 ease-out"
@@ -657,6 +1007,8 @@ const HeroDemoCard = () => {
             </span>
           )}
         </div>
+        </>
+        )}
       </div>
 
       {/* Mode-Specific Interactive Slider */}
@@ -744,13 +1096,26 @@ const HeroDemoCard = () => {
           }`}
         >
           <Zap className="w-3.5 h-3.5 text-red-600" />
-          AI / Q50 View
+          {isSandboxMode ? 'Delta Map' : 'AI / Q50 View'}
         </button>
       </div>
 
       {/* Calibrated 4-Model Evasion / Honest Heuristic Drawer in AI View */}
       {viewMode === 'ai_view' && (
-        isHardMode ? (
+        isSandboxMode ? (
+          <div className="p-2.5 rounded-2xl bg-slate-900 text-slate-200 border border-slate-800 text-[11px] flex items-center justify-between gap-2">
+            <span>
+              <strong className="text-emerald-400">Signed |ΔY| Heatmap (14×):</strong> Emerald = +ΔY, rose = −ΔY. Local browser preview only — does not run backend YuNet or CUDA F5.
+            </span>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="shrink-0 font-bold text-emerald-400 hover:text-emerald-300 underline cursor-pointer"
+            >
+              Swap Photo
+            </button>
+          </div>
+        ) : isHardMode ? (
           <div className="p-2.5 rounded-2xl bg-slate-900 text-white border border-slate-800 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-bold">
               <span className="text-emerald-400">150-LFW Q50 Model Flip Rates (1% FAR)</span>
@@ -790,8 +1155,27 @@ const HeroDemoCard = () => {
         )
       )}
 
-      {/* Calibrated Bottom 4 Metric Gauges */}
-      {isHardMode ? (
+      {/* Calibrated / Live Local Bottom 4 Metric Gauges */}
+      {isSandboxMode && sandboxResult ? (
+        <div className="grid grid-cols-4 gap-2 text-center text-xs">
+          <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Local SSIM</div>
+            <div className="text-[13px] font-extrabold font-mono text-slate-900">{sandboxResult.ssim}</div>
+          </div>
+          <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Local PSNR</div>
+            <div className="text-[13px] font-extrabold font-mono text-slate-900">{sandboxResult.psnr} dB</div>
+          </div>
+          <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div className="text-[10px] font-mono text-emerald-700 uppercase font-semibold">Max |ΔY|</div>
+            <div className="text-[13px] font-extrabold font-mono text-emerald-700">{sandboxResult.maxDeltaY} / 255</div>
+          </div>
+          <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Preview</div>
+            <div className="text-[11px] font-extrabold font-mono text-slate-900 mt-0.5 truncate">{isHardMode ? `JPEG Q${jpegQuality}` : 'PNG DCT'}</div>
+          </div>
+        </div>
+      ) : isHardMode ? (
         <div className="grid grid-cols-4 gap-2 text-center text-xs">
           <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
             <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Whole SSIM</div>
@@ -831,12 +1215,71 @@ const HeroDemoCard = () => {
         </div>
       )}
 
+      {/* Interactive Privacy Lifecycle Stepper */}
+      <div className="pt-2.5 border-t border-slate-100 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+            <Lock className="w-3 h-3 text-emerald-600" />
+            Privacy Lifecycle (Zero Raw Retention)
+          </span>
+          <button
+            type="button"
+            onClick={handleToggleLifecyclePlay}
+            className="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 inline-flex items-center gap-1 cursor-pointer"
+          >
+            <Play className="w-2.5 h-2.5 fill-emerald-700" />
+            <span>{lifecyclePlaying ? 'Stop' : 'Trace Steps'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-5 gap-1">
+          {PRIVACY_LIFECYCLE_STEPS.map((st, idx) => {
+            const active = idx === lifecycleIdx;
+            const completed = idx < lifecycleIdx;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  clearLifecycleTimer();
+                  setLifecyclePlaying(false);
+                  setLifecycleIdx(idx);
+                }}
+                className={`px-1 py-1.5 rounded-lg border text-[9px] sm:text-[10px] font-bold transition-all cursor-pointer truncate ${
+                  active
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                    : completed
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`}
+                title={`${st.step}. ${st.label}`}
+              >
+                <span className="font-mono mr-0.5">{st.step}</span>
+                <span className="hidden sm:inline">{SHORT_LIFECYCLE_LABELS[idx]}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-snug">
+          <span className="font-extrabold text-slate-900 mr-1.5">
+            {activeLifecycleStep.step}. {activeLifecycleStep.label}:
+          </span>
+          {activeLifecycleStep.detail}
+        </div>
+      </div>
+
       {/* Footer Link to Full Benchmarks */}
       <div className="flex items-center justify-between text-[11px] text-slate-500">
-        <span>Illustrative simulator calibrated to {VARMAN_VERSION} measurements</span>
+        <span>
+          {isSandboxMode
+            ? 'Local canvas preview — zero bytes leave your browser'
+            : `Illustrative simulator calibrated to ${VARMAN_VERSION} measurements`}
+        </span>
         <Link
           to="/spec"
-          className="font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1"
+          className="font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1 shrink-0"
         >
           Full Spec <ArrowRight className="w-3 h-3" />
         </Link>
